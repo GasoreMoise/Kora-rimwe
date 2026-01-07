@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// --- USER & AUTH ---
+model User {
+  id             String    @id @default(uuid())
+  phoneNumber    String    @unique
+  // We will link this to Supabase Auth ID if needed, 
+  // or manage simple profiles here.
+  
+  subscription   SubscriptionType @default(FREE)
+  subExpiresAt   DateTime?
+  
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  
+  attempts       TestAttempt[]
+}
+
+enum SubscriptionType {
+  FREE
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+// --- CONTENT ---
+model Question {
+  id          Int      @id @default(autoincrement()) // 1 to 396
+  text        String
+  imageUrl    String?  // The URL to Supabase Storage
+  type        QuestionType
+  
+  // Grouping logic
+  testId      Int      // 1 to 20
+  
+  options     Option[]
+  
+  createdAt   DateTime @default(now())
+}
+
+enum QuestionType {
+  TEXT
+  IMAGE_Q   // Image is part of the question
+  IMAGE_OPT // Images are the options
+}
+
+model Option {
+  id         Int      @id @default(autoincrement())
+  text       String?
+  imageUrl   String?  // If the option itself is an image
+  isCorrect  Boolean
+  
+  questionId Int
+  question   Question @relation(fields: [questionId], references: [id])
+}
+
+// --- PROGRESS ---
+model TestAttempt {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  
+  testId    Int
+  score     Int?
+  passed    Boolean  @default(false)
+  
+  status    String   // "STARTED", "COMPLETED"
+  startedAt DateTime @default(now())
+  endedAt   DateTime?
+}
