@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma' // Use the shared instance
-import TestInterface from '@/components/TestInterface'
+import { TestInterface } from '@/components/TestInterface'
 import { redirect } from 'next/navigation'
 
 export default async function TestPage({ params }: { params: Promise<{ id: string }> }) {
