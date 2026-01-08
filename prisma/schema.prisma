@@ -10,18 +10,25 @@ datasource db {
 
 // --- USER & AUTH ---
 model User {
-  id             String    @id @default(uuid())
-  phoneNumber    String    @unique
-  // We will link this to Supabase Auth ID if needed, 
-  // or manage simple profiles here.
+  id                String    @id @default(uuid())
+  phoneNumber       String    @unique
   
-  subscription   SubscriptionType @default(FREE)
-  subExpiresAt   DateTime?
+  // Security
+  pinHash           String?   // The hashed 4-digit PIN
+  otpCode           String?   // Temporary OTP for login/reset
+  otpExpiresAt      DateTime? 
+
+  // Subscription Status
+  subscription      SubscriptionType @default(FREE)
+  subExpiresAt      DateTime?        // When the daily/weekly/monthly ends
   
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  
-  attempts       TestAttempt[]
+  // For "Buy One Test" (200 Frw)
+  // We track which specific test IDs they have unlocked permanently (or valid for 1 attempt, usually permanent is better UX)
+  unlockedTests     Int[]     @default([1]) // Test 1 is always free
+
+  createdAt         DateTime  @default(now())
+  attempts          TestAttempt[]
+  payments          Payment[]
 }
 
 enum SubscriptionType {
@@ -31,48 +38,50 @@ enum SubscriptionType {
   MONTHLY
 }
 
-// --- CONTENT ---
-model Question {
-  id          Int      @id @default(autoincrement()) // 1 to 396
-  text        String
-  imageUrl    String?  // The URL to Supabase Storage
-  type        QuestionType
+// --- PAYMENTS ---
+model Payment {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
   
-  // Grouping logic
-  testId      Int      // 1 to 20
+  amount         Int
+  currency       String   @default("RWF")
+  providerRef    String?  // The Paypack/MOMO Transaction ID
+  status         String   // "PENDING", "SUCCESS", "FAILED"
   
-  options     Option[]
-  
-  createdAt   DateTime @default(now())
+  type           String   // "SINGLE_TEST", "DAILY", "WEEKLY", "MONTHLY"
+  targetTestId   Int?     // If they bought a single test, which one?
+
+  createdAt      DateTime @default(now())
 }
 
-enum QuestionType {
-  TEXT
-  IMAGE_Q   // Image is part of the question
-  IMAGE_OPT // Images are the options
+// --- CONTENT (Unchanged) ---
+model Question {
+  id          Int      @id @default(autoincrement()) 
+  text        String
+  imageUrl    String?  
+  type        String // Simplified to String for easier handling
+  testId      Int      
+  options     Option[]
 }
 
 model Option {
   id         Int      @id @default(autoincrement())
   text       String?
-  imageUrl   String?  // If the option itself is an image
+  imageUrl   String?  
   isCorrect  Boolean
-  
   questionId Int
   question   Question @relation(fields: [questionId], references: [id])
 }
 
-// --- PROGRESS ---
+// --- PROGRESS (Unchanged) ---
 model TestAttempt {
   id        String   @id @default(uuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  
   testId    Int
-  score     Int?
-  passed    Boolean  @default(false)
-  
-  status    String   // "STARTED", "COMPLETED"
-  startedAt DateTime @default(now())
-  endedAt   DateTime?
+  score     Int
+  passed    Boolean  
+  status    String   
+  createdAt DateTime @default(now())
 }
