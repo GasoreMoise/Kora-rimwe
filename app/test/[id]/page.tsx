@@ -1,13 +1,14 @@
-import { prisma } from '@/lib/prisma' // Use the shared instance
+import { prisma } from '@/lib/prisma'
 import { TestInterface } from '@/components/TestInterface'
 import { redirect } from 'next/navigation'
 
+// ✅ Fix: Type definition matches folder name [id]
 export default async function TestPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+  const { id } = await params // ✅ Fix: Destructure 'id' instead of 'testId'
   const testId = parseInt(id)
 
   if (isNaN(testId)) {
-    redirect('/')
+    redirect('/dashboard')
   }
 
   // 1. Fetch questions from DB
@@ -16,16 +17,15 @@ export default async function TestPage({ params }: { params: Promise<{ id: strin
     include: { options: true }
   })
 
-  // 2. Transform data to satisfy TypeScript
-  // We convert 'null' text to empty string "" because the DB allows nulls but the UI expects strings
+  // 2. Transform data for the UI
   const questions = rawQuestions.map((q) => ({
     id: q.id,
     text: q.text,
-    type: q.type as "text" | "image" | "both", // Cast string to specific literal if needed
+    type: q.type as "text" | "image" | "both", 
     imageUrl: q.imageUrl,
     options: q.options.map((o) => ({
       id: o.id,
-      text: o.text || "", // <--- THE FIX: Fallback to empty string if null
+      text: o.text || "", 
       isCorrect: o.isCorrect,
       imageUrl: o.imageUrl
     }))
@@ -36,7 +36,7 @@ export default async function TestPage({ params }: { params: Promise<{ id: strin
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
         <h1 className="text-2xl font-bold text-gray-800 mb-2">Nta bibazo birimo</h1>
         <p className="text-gray-500">Iki kizamini ntikirashyirwamo ibibazo.</p>
-        <a href="/" className="mt-6 text-[#4B3FBE] font-bold hover:underline">Subira Ahabanza</a>
+        <a href="/dashboard" className="mt-6 text-[#4B3FBE] font-bold hover:underline">Subira Ahabanza</a>
       </div>
     )
   }

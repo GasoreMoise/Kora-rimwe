@@ -2,9 +2,8 @@
 
 import { submitTest } from '@/app/test/actions'
 import { useState, useEffect } from 'react'
-import { ChevronLeft, ChevronRight, Clock, Flag, XCircle, CheckCircle2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clock, Flag, XCircle, CheckCircle2, Loader2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-
 
 interface Option {
   id: number
@@ -31,7 +30,8 @@ export function TestInterface({ testId, questions }: { testId: number, questions
   // --- STATE ---
   const [currentIndex, setCurrentIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<number, number>>({}) 
-  const [timeLeft, setTimeLeft] = useState(20 * 60) 
+  const [timeLeft, setTimeLeft] = useState(20 * 60) // 20 minutes
+  const [isSubmitting, setIsSubmitting] = useState(false) // <--- NEW: Lock UI during submit
 
   const currentQuestion = questions[currentIndex]
   const totalQuestions = questions.length
@@ -43,19 +43,37 @@ export function TestInterface({ testId, questions }: { testId: number, questions
     window.scrollTo(0, 0)
   }, [currentIndex])
 
-  // --- TIMER ---
+  // --- SUBMIT FUNCTION ---
+  // Accepts 'autoSubmit' to skip confirmation dialog when time runs out
+  const handleFinish = async (autoSubmit = false) => {
+    if (isSubmitting) return
+
+    if (!autoSubmit) {
+       // Manual click: Ask for confirmation
+       if (!confirm("Ese wifuza gusoza ikizamini?")) return
+    }
+
+    setIsSubmitting(true) // Lock the UI
+    await submitTest(testId, answers)
+  }
+
+  // --- TIMER LOGIC (FIXED) ---
   useEffect(() => {
+    // Stop timer if we are already submitting
+    if (isSubmitting) return
+
+    // If time is up, trigger AUTO SUBMIT immediately
+    if (timeLeft <= 0) {
+        handleFinish(true) 
+        return
+    }
+
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer)
-          return 0
-        }
-        return prev - 1
-      })
+      setTimeLeft((prev) => prev - 1)
     }, 1000)
+
     return () => clearInterval(timer)
-  }, [])
+  }, [timeLeft, isSubmitting])
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60).toString().padStart(2, '0')
@@ -65,6 +83,7 @@ export function TestInterface({ testId, questions }: { testId: number, questions
 
   // --- INTERACTION ---
   const handleOptionSelect = (optionId: number) => {
+    if (isSubmitting) return // Block interaction if submitting
     if (answers[currentQuestion.id]) return 
     setAnswers(prev => ({ ...prev, [currentQuestion.id]: optionId }))
   }
@@ -73,27 +92,28 @@ export function TestInterface({ testId, questions }: { testId: number, questions
     const selectedOptionId = answers[currentQuestion.id]
     const hasAnswered = selectedOptionId !== undefined
 
-    // 1. Default
+    // 1. Submitting / Time Up (Disable everything visually)
+    if (isSubmitting) {
+        if (selectedOptionId === option.id) return "bg-gray-200 border-gray-400 text-gray-600 cursor-not-allowed"
+        return "bg-gray-50 border-gray-100 text-gray-300 cursor-not-allowed opacity-50"
+    }
+
+    // 2. Default (Not answered yet)
     if (!hasAnswered) {
       return "bg-white border-gray-200 text-gray-800 hover:border-[#4B3FBE] hover:shadow-md cursor-pointer shadow-sm"
     }
-    // 2. Correct
+    // 3. Correct (Visual feedback during test - Optional, usually hidden in real exams)
     if (option.isCorrect) {
       return "bg-green-50 border-green-500 text-green-900 ring-1 ring-green-500 shadow-md"
     }
-    // 3. Wrong
+    // 4. Wrong
     if (selectedOptionId === option.id && !option.isCorrect) {
       return "bg-red-50 border-red-500 text-red-900 ring-1 ring-red-500 shadow-md"
     }
-    // 4. Disabled
+    // 5. Disabled (Other options after answering)
     return "bg-gray-50 border-gray-200 text-gray-500 cursor-not-allowed opacity-70"
   }
-  const handleFinish = async () => {
-    if (confirm("Ese wifuza gusoza ikizamini?")) {
-      // Simple loading state (optional: you could add a spinner state here)
-      await submitTest(testId, answers)
-    }
-  }
+
   return (
     <div className="min-h-screen bg-[#F8F9FA] flex flex-col font-sans">
       
@@ -111,9 +131,12 @@ export function TestInterface({ testId, questions }: { testId: number, questions
             </h1>
           </div>
           
-          <div className={`flex items-center gap-2 px-3 py-1 rounded-full font-mono text-sm font-bold border transition-colors ${timeLeft < 60 ? 'bg-red-50 border-red-200 text-red-600 animate-pulse' : 'bg-gray-50 border-gray-200 text-gray-700'}`}>
+          {/* TIMER DISPLAY */}
+          <div className={`flex items-center gap-2 px-3 py-1 rounded-full font-mono text-sm font-bold border transition-colors 
+            ${timeLeft <= 0 ? 'bg-red-600 text-white border-red-600' : 
+              timeLeft < 60 ? 'bg-red-50 border-red-200 text-red-600 animate-pulse' : 'bg-gray-50 border-gray-200 text-gray-700'}`}>
             <Clock size={14} />
-            {formatTime(timeLeft)}
+            {timeLeft <= 0 ? "00:00" : formatTime(timeLeft)}
           </div>
         </div>
 
@@ -125,7 +148,7 @@ export function TestInterface({ testId, questions }: { testId: number, questions
             ></div>
         </div>
 
-        {/* --- NAVIGATOR GRID (Always Visible / No Scroll) --- */}
+        {/* --- NAVIGATOR GRID --- */}
         <div className="border-b border-gray-100 bg-white py-3">
           <div className="max-w-3xl mx-auto px-4">
             <div className="flex flex-wrap gap-2 justify-center">
@@ -136,12 +159,14 @@ export function TestInterface({ testId, questions }: { testId: number, questions
                 return (
                   <button
                     key={q.id}
+                    disabled={isSubmitting} // Disable navigation during submit
                     onClick={() => setCurrentIndex(idx)}
                     className={`
                       w-8 h-8 rounded-lg text-xs font-bold transition-all border flex items-center justify-center relative
                       ${isActive 
                         ? 'border-[#4B3FBE] bg-[#4B3FBE] text-white shadow-md scale-110 z-10' 
                         : (isAnswered ? 'bg-blue-50 border-blue-300 text-blue-600' : 'bg-white border-gray-200 text-gray-400 hover:border-gray-300 hover:bg-gray-50')}
+                      ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}
                     `}
                   >
                     {idx + 1}
@@ -154,7 +179,6 @@ export function TestInterface({ testId, questions }: { testId: number, questions
       </header>
 
       {/* --- MAIN CONTENT --- */}
-      {/* Large padding bottom (pb-32) ensures content isn't hidden behind floating buttons */}
       <main className="flex-1 max-w-3xl w-full mx-auto p-4 md:p-6 pb-32">
         
         <div className="text-center mb-6">
@@ -191,10 +215,11 @@ export function TestInterface({ testId, questions }: { testId: number, questions
                  return (
                   <button 
                     key={opt.id}
+                    disabled={isSubmitting} // Disable clicking options during submit
                     onClick={() => handleOptionSelect(opt.id)}
                     className={`
                       relative p-4 rounded-xl border-2 text-left transition-all duration-150 flex items-start md:items-center gap-4 group w-full outline-none
-                      active:scale-[0.98]
+                      ${!isSubmitting && 'active:scale-[0.98]'}
                       ${style}
                     `}
                   >
@@ -226,14 +251,12 @@ export function TestInterface({ testId, questions }: { testId: number, questions
         </div>
       </main>
 
-      {/* --- STANDALONE FLOATING BUTTONS (No Bar) --- */}
-      {/* We use a container with pointer-events-none so clicks pass through the empty space, 
-          but pointer-events-auto on the buttons themselves. */}
+      {/* --- STANDALONE FLOATING BUTTONS --- */}
       <div className="fixed bottom-6 left-0 right-0 px-6 max-w-4xl mx-auto flex justify-between items-end pointer-events-none z-50">
           
           <button 
             onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))}
-            disabled={currentIndex === 0}
+            disabled={currentIndex === 0 || isSubmitting}
             className="pointer-events-auto shadow-xl bg-white text-gray-700 px-6 py-3 rounded-full font-bold text-sm border border-gray-200 flex items-center gap-8 hover:bg-gray-50 hover:scale-105 active:scale-95 disabled:opacity-0 transition-all"
           >
             <ChevronLeft size={18} />
@@ -242,15 +265,19 @@ export function TestInterface({ testId, questions }: { testId: number, questions
 
           {currentIndex === totalQuestions - 1 ? (
              <button 
-               className="pointer-events-auto shadow-xl shadow-green-200 bg-green-600 text-white px-8 py-3 rounded-full font-bold text-sm flex items-center gap-2 hover:bg-green-700 hover:scale-105 active:scale-95 transition-all"
-               onClick={handleFinish}
+               className={`pointer-events-auto shadow-xl shadow-green-200 bg-green-600 text-white px-8 py-3 rounded-full font-bold text-sm flex items-center gap-2 transition-all 
+                  ${isSubmitting ? 'opacity-80 cursor-wait' : 'hover:bg-green-700 hover:scale-105 active:scale-95'}`}
+               onClick={() => handleFinish(false)} // False = manual click, ask for confirm
+               disabled={isSubmitting}
              >
-               Gusoza <Flag size={18} />
+               {isSubmitting ? <Loader2 className="animate-spin" size={18} /> : <Flag size={18} />}
+               {isSubmitting ? 'Biratunganywa...' : 'Gusoza'}
              </button>
           ) : (
             <button 
               onClick={() => setCurrentIndex(prev => Math.min(totalQuestions - 1, prev + 1))}
-              className="pointer-events-auto shadow-xl shadow-indigo-200 bg-[#4B3FBE] text-white px-8 py-3 rounded-full font-bold text-sm flex items-center gap-2 hover:bg-[#3a309e] hover:scale-105 active:scale-95 transition-all"
+              disabled={isSubmitting}
+              className="pointer-events-auto shadow-xl shadow-indigo-200 bg-[#4B3FBE] text-white px-8 py-3 rounded-full font-bold text-sm flex items-center gap-2 hover:bg-[#3a309e] hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
             >
               Komeza
               <ChevronRight size={18} />

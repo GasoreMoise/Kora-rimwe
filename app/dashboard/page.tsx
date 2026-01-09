@@ -2,12 +2,13 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { logoutUser } from '../login/actions'
 import { Lock, User, LogOut, LayoutGrid, CreditCard, Trophy } from 'lucide-react'
-import { PrismaClient } from '@prisma/client'
+//import { PrismaClient } from '@prisma/client'
+import { prisma } from '@/lib/prisma' // <--- ✅ USE SHARED INSTANCE
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { SubscriptionView } from '@/components/SubscriptionView'
 
-const prisma = new PrismaClient()
+//const prisma = new PrismaClient()
 const PRIMARY_BG = "bg-[#4B3FBE]" 
 const ACCENT_COLOR = "text-[#4B3FBE]"
 
