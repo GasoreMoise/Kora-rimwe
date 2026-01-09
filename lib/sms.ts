@@ -1,43 +1,43 @@
-import axios from 'axios'
-
 export async function sendPindoSMS(to: string, text: string) {
   const token = process.env.PINDO_TOKEN
-  const sender = process.env.PINDO_SENDER_ID || "Pindo" 
+  const senderId = process.env.PINDO_SENDER_ID
 
-  if (!token) {
-    console.error("❌ Pindo Token is missing in .env")
+  if (!token || !senderId) {
+    console.error("❌ Pindo credentials missing in .env")
     return false
   }
 
-  // --- FIX: FORMAT PHONE NUMBER ---
-  // Convert "078..." to "+25078..."
+  // 1. Format Phone Number (Pindo requires +250...)
   let formattedTo = to.trim()
   if (formattedTo.startsWith("07")) {
     formattedTo = "+250" + formattedTo.substring(1)
   }
-  // If it doesn't start with 07 but doesn't have +250, you might want to handle that,
-  // but for your app, inputs are guaranteed to be 07... by the validation in actions.ts.
 
   try {
-    const response = await axios.post(
-      "https://api.pindo.io/v1/sms/",
-      {
-        to: formattedTo, // <--- Send the formatted number
-        text: text,
-        sender: sender
+    const response = await fetch('https://api.pindo.io/v1/sms/', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
       },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json"
-        }
-      }
-    )
-    console.log("✅ SMS Sent:", response.data)
+      body: JSON.stringify({
+        to: formattedTo,
+        text: text,
+        sender: senderId
+      })
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json()
+      console.error("❌ Pindo API Error:", errorData)
+      return false
+    }
+
+    console.log(`✅ SMS Sent to ${formattedTo}`)
     return true
-  } catch (error: any) {
-    // Log the full error to help debug if it persists
-    console.error("❌ SMS Failed:", error.response?.data || error.message)
+
+  } catch (error) {
+    console.error("❌ Network/Server Error sending SMS:", error)
     return false
   }
 }
