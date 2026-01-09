@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: "Kora1",
   description: "A provisional driving test readiness program",
   icons: {
-    icon: "/logos/Logo 1.png",
+    icon: "/logos/Logo1.png",
   },
 };
 
