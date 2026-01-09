@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link' // <--- Import Link
 import { useState } from 'react'
 import { checkPhone, verifyOTP, createPinAndLogin, loginWithPin } from './actions'
 import { Smartphone, Lock, ArrowRight, Loader2, KeyRound, MessageSquare } from 'lucide-react'
@@ -146,14 +147,24 @@ export default function LoginPage() {
                 className="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-200 rounded-2xl font-bold text-gray-800 outline-none focus:border-[#4B3FBE] focus:ring-4 focus:ring-[#4B3FBE]/10 tracking-widest"
               />
             </div>
+            
             <Button loading={loading} text="Injira" />
-            <button type="button" onClick={() => setStep("PHONE")} className="w-full text-sm text-gray-400 hover:text-[#4B3FBE] font-bold py-2">
-              Hindura Numero
-            </button>
+            
+            {/* Added: Forgot PIN & Change Number Links */}
+            <div className="flex flex-col gap-2 items-center mt-4">
+                <Link href="/forgot-pin" className="text-[#4B3FBE] font-bold text-sm hover:underline">
+                  Wibagiwe PIN?
+                </Link>
+                
+                <button type="button" onClick={() => setStep("PHONE")} className="text-sm text-gray-400 hover:text-[#4B3FBE] font-bold py-2">
+                  Hindura Numero
+                </button>
+            </div>
           </form>
         )}
 
       </div>
+      
     </div>
   )
 }

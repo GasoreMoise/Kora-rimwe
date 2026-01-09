@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { initiatePayment, verifyPaymentStatus } from '@/app/payment/actions'
-import { Check, Loader2, Zap, Calendar, Star, FileText, Smartphone } from 'lucide-react'
+import { useState } from 'react'
+import { submitManualPayment } from '@/app/payment/actions' 
+import { Check, Loader2, Zap, Calendar, Star, FileText, Smartphone, AlertCircle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 const PLANS = [
@@ -13,7 +13,7 @@ const PLANS = [
     features: ["Fungura ikizamini 1", "Gikore iteka ryose", "Igiciro gito"],
     icon: FileText,
     color: "bg-gray-700",
-    limitText: "Unlock 1 Exam"
+    limitText: "Ubona Ikizamini 1"
   },
   {
     id: "DAILY",
@@ -22,7 +22,7 @@ const PLANS = [
     features: ["Amasuzuma 7 (1/3)", "Amasaha 24", "Subiramo ibyo wishe"],
     icon: Zap,
     color: "bg-blue-500",
-    limitText: "Access 7 Exams"
+    limitText: "Uhabwa 1/3 cy'ibizamini"
   },
   {
     id: "WEEKLY",
@@ -31,7 +31,7 @@ const PLANS = [
     features: ["Amasuzuma 10 (1/2)", "Iminsi 7", "Wigira ku makosa"],
     icon: Calendar,
     color: "bg-purple-600",
-    limitText: "Access 10 Exams",
+    limitText: "Uhabwa 1/2 cy'ibizamini",
     popular: true
   },
   {
@@ -41,92 +41,56 @@ const PLANS = [
     features: ["Amasuzuma YOSE (20+)", "Iminsi 30", "Support yihariye"],
     icon: Star,
     color: "bg-orange-500",
-    limitText: "All Exams Access"
+    limitText: "Uhabwa ibizamini byose"
   }
 ]
 
 export function SubscriptionView() {
   const router = useRouter()
   const [loadingId, setLoadingId] = useState<string | null>(null)
-  const [paymentId, setPaymentId] = useState<string | null>(null)
-  const [verifying, setVerifying] = useState(false)
 
-  // Polling Effect: If we have a payment ID, verify it every 3 seconds
-  useEffect(() => {
-    let interval: NodeJS.Timeout
-    if (paymentId) {
-      interval = setInterval(async () => {
-        const res = await verifyPaymentStatus(paymentId)
-        if (res.status === "SUCCESS") {
-          alert("Murakoze! Kwishura byagenze neza.")
-          setPaymentId(null)
-          router.refresh() // Reload page to update locks
-          router.push('/') // Go to grid
-        }
-      }, 3000)
-    }
-    return () => clearInterval(interval)
-  }, [paymentId, router])
-
-  const handleBuy = async (plan: typeof PLANS[0]) => {
-    if (!confirm(`Ese urifuza kugura ${plan.name} ku ${plan.price} Frw?`)) return
+  const handleManualBuy = async (plan: any) => {
+    // 1. Confirm they actually paid
+    if (!confirm(`Ese wamaze kwishyura ${plan.price} Frw kuri MoMo Code?`)) return
 
     setLoadingId(plan.id)
-    
-    // Logic: If buying single test, let's assume we unlock Test #2 for this demo
-    // In real app, user clicks specific lock. For MVP, we unlock #2 (or next available).
+
+    // Logic for single test target (assuming Test 2 for MVP demo)
     const targetTestId = plan.id === "SINGLE_TEST" ? 2 : undefined
 
-    const res = await initiatePayment(plan.price, plan.id, targetTestId)
+    // 2. Submit to Server
+    await submitManualPayment(plan.price, plan.id, targetTestId)
+    
     setLoadingId(null)
-
-    if (res?.error) {
-      alert(res.error)
-    } else if (res?.success) {
-      setPaymentId(res.paymentId) // Starts the polling
-    }
+    alert("Murakoze! Twakiriye ubusabe bwanyu. Admin aragenzura ubwishyu nonaha, mukomeze murebe muri Dashboard.")
+    router.push('/') // Send them back to grid
   }
 
-  // --- VIEW WHEN WAITING FOR PAYMENT ---
-  if (paymentId) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 text-center bg-white rounded-3xl border border-gray-100 shadow-xl">
-        <div className="bg-yellow-100 p-4 rounded-full mb-4 animate-pulse">
-          <Smartphone className="text-yellow-600" size={48} />
-        </div>
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">Reba kuri Telephone yawe</h2>
-        <p className="text-gray-500 max-w-xs mx-auto mb-8">
-          Woherejwe ubutumwa bwo kwemeza kwishyura. Shyiramo PIN yawe ya Mobile Money.
-        </p>
-        
-        <div className="flex items-center gap-2 text-sm text-[#4B3FBE] font-bold">
-           <Loader2 className="animate-spin" />
-           Tugutegereje...
-        </div>
-
-        <button 
-           onClick={() => setPaymentId(null)} 
-           className="mt-8 text-gray-400 text-sm hover:text-red-500 underline"
-        >
-          Hagarika (Cancel)
-        </button>
-      </div>
-    )
-  }
-
-  // --- NORMAL VIEW ---
   return (
     <div className="py-6 pb-24">
-      <div className="text-center mb-8">
+      
+      {/* --- INSTRUCTIONS BOX --- */}
+      <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-6 mb-8 text-center max-w-lg mx-auto shadow-sm">
+        <div className="flex justify-center mb-3 text-yellow-600">
+           <Smartphone size={32} />
+        </div>
+        <h3 className="text-lg font-bold text-gray-900 mb-1">Uko wishyura (Manual):</h3>
+        <div className="text-gray-700 text-sm space-y-2 mt-3">
+            <p>1. Kanda <strong>*182*8*1*1910169#</strong> (Cg Wandike Code Yawe)</p>
+            <p>2. Shyiramo amafaranga ahwanye na plan wahisemo.</p>
+            <p>3. Garuka hano ukande buto ya <strong>"Nishyuye"</strong>.</p>
+        </div>
+      </div>
+
+      <div className="text-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Hitamo Ifatabuguzi</h2>
-        <p className="text-gray-500 text-sm mt-2">Kora imyitozo utikanga.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {PLANS.map((plan) => (
           <div 
             key={plan.id}
-            className={`relative bg-white rounded-2xl p-5 border-2 transition-all flex flex-col ${plan.popular ? 'border-[#4B3FBE] shadow-xl scale-105 z-10' : 'border-gray-100 shadow-sm hover:border-gray-200'}`}
+            className={`relative bg-white rounded-2xl p-5 border-2 flex flex-col transition-all ${plan.popular ? 'border-[#4B3FBE] shadow-xl scale-105 z-10' : 'border-gray-100 shadow-sm'}`}
           >
             {plan.popular && (
               <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#4B3FBE] text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
@@ -158,13 +122,13 @@ export function SubscriptionView() {
             </ul>
 
             <button
-              onClick={() => handleBuy(plan)}
+              onClick={() => handleManualBuy(plan)}
               disabled={loadingId !== null}
               className={`w-full py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 flex items-center justify-center gap-2
                 ${plan.popular ? 'bg-[#4B3FBE] text-white hover:bg-[#3a309e]' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}
               `}
             >
-              {loadingId === plan.id ? <Loader2 className="animate-spin" size={16}/> : "Gura Nonaha"}
+              {loadingId === plan.id ? <Loader2 className="animate-spin" size={16}/> : "Nishyuye (Confirm)"}
             </button>
           </div>
         ))}

@@ -1,29 +1,24 @@
 'use server'
 
-import { PrismaClient } from '@prisma/client'
+import { prisma } from '@/lib/prisma' 
 import { redirect } from 'next/navigation'
-import { cookies } from 'next/headers' // <--- New Import
-
-const prisma = new PrismaClient()
+import { cookies } from 'next/headers'
+import { revalidatePath } from 'next/cache'
 
 export async function submitTest(testId: number, userAnswers: Record<number, number>) {
   
-  // 1. GET THE REAL USER FROM COOKIE
+  // 1. GET USER
   const cookieStore = await cookies()
   const userId = cookieStore.get('userId')?.value
 
-  // Security: If they somehow submitted without being logged in, send them to login
-  if (!userId) {
-    redirect('/login')
-  }
+  if (!userId) redirect('/login')
 
-  // 2. Fetch Correct Answers from DB
+  // 2. CALCULATE SCORE
   const questions = await prisma.question.findMany({
     where: { testId: testId },
     include: { options: true }
   })
 
-  // 3. Calculate Score
   let score = 0
   questions.forEach(question => {
     const selectedOptionId = userAnswers[question.id]
@@ -37,17 +32,19 @@ export async function submitTest(testId: number, userAnswers: Record<number, num
 
   const passed = score >= 12 
 
-  // 4. Save Attempt to the REAL User
-  await prisma.testAttempt.create({
+  // 3. SAVE TO 'TestResult' (This is the fix!)
+  await prisma.testResult.create({
     data: {
-      userId: userId, // <--- Now uses the logged-in user's ID
+      userId: userId,
       testId: testId,
       score: score,
-      passed: passed,
-      status: "COMPLETED"
+      passed: passed
     }
   })
 
-  // 5. Redirect to Result Page
+  // 4. UPDATE DASHBOARD IMMEDIATELY
+  revalidatePath('/dashboard')
+
+  // 5. REDIRECT
   redirect(`/test/${testId}/result?score=${score}&passed=${passed}`)
 }

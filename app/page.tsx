@@ -1,183 +1,156 @@
+// app/page.tsx
 import Link from 'next/link'
-import { logoutUser } from './login/actions'
-import { Lock, User, LogOut, LayoutGrid, CreditCard } from 'lucide-react'
-import { PrismaClient } from '@prisma/client'
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { SubscriptionView } from '@/components/SubscriptionView'
+import Navbar from '@/components/Navbar'
+import { Phone, MessageCircle, Mail, ChevronRight } from 'lucide-react'
 
-const prisma = new PrismaClient()
-const PRIMARY_BG = "bg-gradient-to-br from-[#4B3FBE] to-[#3a309e]" 
-const ACCENT_COLOR = "text-[#4B3FBE]"
-
-// --- ACCESS LOGIC CONFIG ---
-const ACCESS_LEVELS = {
-  FREE: 1,    // Only Test 1
-  DAILY: 7,   // Tests 1-7
-  WEEKLY: 10, // Tests 1-10
-  MONTHLY: 20 // All Tests
-}
-
-export default async function Dashboard({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  
-  // 1. Resolve Params (Next.js 15 Requirement)
-  const resolvedSearchParams = await searchParams
-  const currentView = resolvedSearchParams.view || 'tests' // Default to 'tests'
-
-  // 2. AUTHENTICATION CHECK
-  const cookieStore = await cookies()
-  const userId = cookieStore.get('userId')?.value
-
-  if (!userId) {
-    redirect('/login')
-  }
-
-  // 3. FETCH REAL USER DATA
-  const dbUser = await prisma.user.findUnique({
-    where: { id: userId }
-  })
-
-  if (!dbUser) {
-    redirect('/login')
-  }
-
-  // 4. PREPARE USER OBJECT
-  const currentUser = {
-    phone: dbUser.phoneNumber,
-    subscription: dbUser.subscription, 
-    name: "Kora User" 
-  }
-
-  // 5. LOCKING LOGIC
-  const tests = Array.from({ length: 20 }, (_, i) => i + 1)
-
-  const isLocked = (testNum: number) => {
-    // A. Check Global Subscription Level
-    const subLimit = ACCESS_LEVELS[currentUser.subscription as keyof typeof ACCESS_LEVELS] || 1
-    
-    // B. Check Specific Unlocked Tests (Single Purchases)
-    // If dbUser.unlockedTests is null/undefined, default to [1]
-    const specificUnlocks = dbUser.unlockedTests || [1]
-    
-    // If specifically unlocked OR within subscription limit -> UNLOCKED
-    if (specificUnlocks.includes(testNum)) return false 
-    if (testNum <= subLimit) return false
-
-    return true // LOCKED
-  }
-
+export default function WelcomePage() {
   return (
-    <div className="min-h-screen bg-gray-50 font-sans flex flex-col">
-      
-      {/* --- HEADER --- */}
-      <header className={`${PRIMARY_BG} text-white w-full shadow-lg relative overflow-hidden`}>
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl pointer-events-none"></div>
+    <main className="min-h-screen flex flex-col font-sans">
+      <Navbar />
 
-        {/* Top Bar */}
-        <div className="max-w-4xl mx-auto flex justify-between items-center p-6 relative z-10">
-          <div className="font-bold text-2xl tracking-tight flex items-center gap-2">Kora1</div>
-          
-          <div className="flex items-center gap-3">
-             {/* Desktop User Pill */}
-             <div className="hidden md:flex gap-6 text-sm font-medium bg-white/10 px-4 py-2 rounded-full backdrop-blur-sm border border-white/10">
-               <div className="flex items-center gap-2 opacity-95"><User size={16} /><span>{currentUser.name}</span></div>
-               <div className="w-[1px] bg-white/20 h-4"></div>
-               <div className="flex items-center gap-2 opacity-95"><span>{currentUser.phone}</span></div>
-             </div>
+      {/* --- HERO SECTION --- */}
+      <section className="bg-[#4B3FBE] text-white text-center py-20 px-4 flex-grow flex flex-col justify-center items-center relative overflow-hidden">
+        {/* Background Decorative Blobs */}
+        <div className="absolute top-0 left-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl translate-x-1/3 translate-y-1/3"></div>
 
-             {/* Mobile User Pill */}
-             <div className="md:hidden flex text-sm font-bold bg-white/10 px-3 py-2 rounded-lg backdrop-blur-sm border border-white/10"><span>{currentUser.phone}</span></div>
-             
-             {/* Logout Button */}
-             <form action={logoutUser}>
-               <button type="submit" className="bg-white/10 hover:bg-white/20 p-2 rounded-full backdrop-blur-sm border border-white/10 transition-colors flex items-center justify-center group" title="Sohoka">
-                 <LogOut size={18} className="opacity-80 group-hover:opacity-100" />
-               </button>
-             </form>
-          </div>
-        </div>
-
-        {/* Hero Text */}
-        <div className="max-w-2xl mx-auto text-center px-6 pt-6 pb-20 relative z-10">
-          <h1 className="text-xl md:text-2xl font-semibold leading-relaxed tracking-wide opacity-95">
-             Murakaza neza, {currentUser.name}.<br />
-             <span className="opacity-80 text-lg font-normal mt-2 block">
-               Koresha ifatabuguzi rya {currentUser.subscription}
-             </span>
+        <div className="relative z-10 max-w-4xl mx-auto">
+          <h1 className="text-xl md:text-3xl font-bold leading-tight mb-8 tracking-wide drop-shadow-sm">
+            Murakaza neza ! Tugufasha kwigira ikizamini cy’uruhushya rw’agateganyo rwa Polisi
           </h1>
-        </div>
-      </header>
-
-      {/* --- TABS --- */}
-      <div className="max-w-4xl mx-auto px-6 w-full -mt-10 z-20 relative">
-        <div className="flex w-full md:w-auto shadow-lg rounded-t-xl overflow-hidden bg-white">
           <Link 
-            href="/?view=tests" 
-            className={`flex-1 md:flex-none md:w-48 py-4 font-bold text-lg tracking-wide flex items-center justify-center gap-2 transition-colors border-b-4
-              ${currentView === 'tests' ? 'bg-white text-[#4B3FBE] border-[#4B3FBE]' : 'bg-gray-50 text-gray-500 border-transparent hover:bg-gray-100'}
-            `}
+            href="/login"
+            className="inline-flex items-center gap-2 bg-[#2E2580] hover:bg-[#241d66] text-white font-bold py-4 px-12 rounded-lg text-lg transition-all shadow-xl hover:scale-105"
           >
-            <LayoutGrid size={20} /> Amasuzuma
-          </Link>
-          <Link 
-            href="/?view=plans" 
-            className={`flex-1 md:flex-none md:w-48 py-4 font-bold text-lg tracking-wide flex items-center justify-center gap-2 transition-colors border-b-4
-              ${currentView === 'plans' ? 'bg-white text-[#4B3FBE] border-[#4B3FBE]' : 'bg-gray-50 text-gray-500 border-transparent hover:bg-gray-100'}
-            `}
-          >
-            <CreditCard size={20} /> Ifatabuguzi
+            Tangira <ChevronRight size={20} />
           </Link>
         </div>
-      </div>
+      </section>
 
-      {/* --- CONTENT AREA --- */}
-      <main className="max-w-4xl mx-auto px-6 py-8 pb-20 w-full">
-        
-        {/* VIEW 1: TESTS GRID */}
-        {currentView === 'tests' && (
-          <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-5 gap-4 md:gap-5">
-            {tests.map((num) => {
-              const locked = isLocked(num)
-              const label = num.toString().padStart(3, '0')
+      {/* --- BIKORA BITE SECTION (How it Works) --- */}
+      <section className="bg-white py-24 px-4">
+        <h2 className="text-3xl font-bold text-center text-[#4B3FBE] mb-20">
+          Bikora bite ?
+        </h2>
 
-              // LOCKED STATE
-              if (locked) {
-                return (
-                  <div key={num} className="aspect-square bg-gray-100 rounded-xl border border-gray-200 flex flex-col items-center justify-center relative opacity-60">
-                    <span className="font-bold text-gray-400 text-2xl tracking-tighter">{label}</span>
-                    <Lock size={20} className="text-gray-400 mt-2" />
-                  </div>
-                )
-              }
-
-              // UNLOCKED STATE
-              return (
-                <Link href={`/test/${num}`} key={num} className="group relative aspect-square bg-white rounded-xl shadow-sm hover:shadow-lg border border-gray-100 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 hover:-translate-y-1">
-                  <span className={`font-bold text-3xl tracking-tighter ${ACCENT_COLOR} group-hover:scale-110 transition-transform`}>{label}</span>
-                  
-                  {/* Indicators */}
-                  {(dbUser.unlockedTests?.includes(num) && num !== 1) && <div className="absolute top-2 right-2 w-2 h-2 bg-[#4B3FBE] rounded-full" title="Unlocked by Single Purchase"></div>}
-                  {num === 1 && <div className="absolute bottom-3 px-3 py-1 bg-[#4B3FBE]/10 rounded-full"><span className="text-[10px] font-bold text-[#4B3FBE] uppercase tracking-wider block">Ni ubuntu</span></div>}
-                  {num !== 1 && <div className="w-1.5 h-1.5 rounded-full bg-green-400 absolute bottom-4 opacity-0 group-hover:opacity-100 transition-opacity"></div>}
-                </Link>
-              )
-            })}
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-12 px-4 md:px-0">
+          
+          {/* Step 1 */}
+          <div className="flex flex-col items-center text-center group">
+            <div className="w-20 h-20 bg-[#4B3FBE] text-white rounded-full flex items-center justify-center text-3xl font-bold mb-8 shadow-lg group-hover:scale-110 transition-transform duration-300">
+              1
+            </div>
+            <p className="text-gray-800 font-semibold text-lg mb-8 leading-relaxed max-w-xs h-16">
+              Iyandikishe maze ukore ikizamini cya mbere. Ni ubuntu !
+            </p>
+            <Link href="/login" className="bg-[#4B3FBE] hover:bg-[#3a309e] text-white font-bold py-3 px-10 rounded-md transition-all shadow-md hover:shadow-lg w-48">
+              Iyandikishe
+            </Link>
           </div>
-        )}
 
-        {/* VIEW 2: SUBSCRIPTION PLANS */}
-        {currentView === 'plans' && (
-           <SubscriptionView />
-        )}
+          {/* Step 2 */}
+          <div className="flex flex-col items-center text-center md:border-x border-gray-100 md:px-8 group">
+            <div className="w-20 h-20 bg-[#4B3FBE] text-white rounded-full flex items-center justify-center text-3xl font-bold mb-8 shadow-lg group-hover:scale-110 transition-transform duration-300">
+              2
+            </div>
+            <p className="text-gray-800 font-semibold text-lg mb-8 leading-relaxed max-w-xs h-16">
+              Ishyura ifatabuguzi ubashe kubona ibizami byinshi
+            </p>
+            <Link href="/login" className="bg-[#4B3FBE] hover:bg-[#3a309e] text-white font-bold py-3 px-10 rounded-md transition-all shadow-md hover:shadow-lg w-48">
+              Ibiciro
+            </Link>
+          </div>
 
-      </main>
+          {/* Step 3 */}
+          <div className="flex flex-col items-center text-center group">
+            <div className="w-20 h-20 bg-[#4B3FBE] text-white rounded-full flex items-center justify-center text-3xl font-bold mb-8 shadow-lg group-hover:scale-110 transition-transform duration-300">
+              3
+            </div>
+            <p className="text-gray-800 font-semibold text-lg mb-8 leading-relaxed max-w-xs h-16">
+              Tangira kwiga ukora amasuzuma ateguye nk'ikizamini
+            </p>
+            <Link href="/login" className="bg-[#4B3FBE] hover:bg-[#3a309e] text-white font-bold py-3 px-10 rounded-md transition-all shadow-md hover:shadow-lg w-48">
+              Tangira
+            </Link>
+          </div>
+        </div>
+      </section>
 
-      {/* --- FOOTER --- */}
-      <footer className="text-center py-8 mt-auto">
-        <p className="text-xs text-gray-400 font-medium">
-          Copyright korarimwe 2025. All Rights Reserved
-        </p>
+      {/* --- FOOTER / CONTACT SECTION --- */}
+      <footer className="bg-[#4B3FBE] text-white py-20 px-6">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-16 items-start">
+          
+          {/* Left Side: Contact Form */}
+          <div>
+            <h2 className="text-xl md:text-2xl font-bold mb-4 leading-tight">
+              Ugize ikibazo watwegera tukagufasha
+            </h2>
+            <p className="text-white/80 mb-10 text-sm">
+              Ushobora kutwandikira munsi ubutumwa cyangwa ugahitamo uburyo bukunogeye.
+            </p>
+
+            <form className="space-y-6 max-w-md">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <label htmlFor="name" className="w-32 font-semibold text-sm">Amazina :</label>
+                <input 
+                  type="text" 
+                  id="name" 
+                  className="flex-1 bg-white text-gray-900 p-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300"
+                />
+              </div>
+              <div className="flex flex-col sm:flex-row sm:items-start gap-2">
+                <label htmlFor="message" className="w-32 font-semibold text-sm mt-3">Ubutumwa :</label>
+                <textarea 
+                  id="message" 
+                  rows={4}
+                  className="flex-1 bg-white text-gray-900 p-3 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300 resize-none"
+                ></textarea>
+              </div>
+              <div className="flex justify-end">
+                <button type="button" className="bg-white text-[#4B3FBE] font-bold py-2 px-8 rounded-md hover:bg-gray-100 transition-colors">
+                  Ohereza
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Right Side: Contact Details */}
+          <div className="space-y-10 md:pl-12 pt-8 md:pt-0 border-t md:border-t-0 md:border-l border-white/20">
+            {/* Phone */}
+            <div className="flex items-center gap-5">
+              <div className="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center">
+                <Phone className="text-white" size={24} />
+              </div>
+              <div>
+                <p className="font-semibold text-white/80 text-sm uppercase tracking-wider">Duhamagare kuri</p>
+                <p className="font-bold text-lg">0780 340 649</p>
+              </div>
+            </div>
+
+            {/* WhatsApp */}
+            <div className="flex items-center gap-5">
+              <div className="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center">
+                <MessageCircle className="text-white" size={24} />
+              </div>
+              <div>
+                <p className="font-semibold text-white/80 text-sm uppercase tracking-wider">Twandikire kuri WhatsApp</p>
+                <p className="font-bold text-lg">0780 340 649</p>
+              </div>
+            </div>
+
+             {/* Email */}
+             <div className="flex items-center gap-5">
+              <div className="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center">
+                <Mail className="text-white" size={24} />
+              </div>
+              <div>
+                <p className="font-semibold text-white/80 text-sm uppercase tracking-wider">Twandikire kuri email</p>
+                <p className="font-bold text-lg">murenzi@gmail.com</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </footer>
-    </div>
+    </main>
   )
 }

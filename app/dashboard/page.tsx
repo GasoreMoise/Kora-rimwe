@@ -1,0 +1,217 @@
+import Link from 'next/link'
+import Image from 'next/image'
+import { logoutUser } from '../login/actions'
+import { Lock, User, LogOut, LayoutGrid, CreditCard, Trophy } from 'lucide-react'
+import { PrismaClient } from '@prisma/client'
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { SubscriptionView } from '@/components/SubscriptionView'
+
+const prisma = new PrismaClient()
+const PRIMARY_BG = "bg-[#4B3FBE]" 
+const ACCENT_COLOR = "text-[#4B3FBE]"
+
+const ACCESS_LEVELS = {
+  FREE: 1,    
+  DAILY: 7,   
+  WEEKLY: 10, 
+  MONTHLY: 20 
+}
+
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  
+  const resolvedSearchParams = await searchParams
+  const currentView = resolvedSearchParams.view || 'tests' 
+
+  const cookieStore = await cookies()
+  const userId = cookieStore.get('userId')?.value
+  if (!userId) redirect('/login')
+
+  // 1. FETCH USER & REAL SCORES
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { 
+        testResults: true // <--- Fetch the scores!
+    }
+  })
+  
+  if (!dbUser) redirect('/login')
+
+  const currentUser = {
+    phone: dbUser.phoneNumber,
+    subscription: dbUser.subscription, 
+    unlocks: dbUser.unlockedTests || [1]
+  }
+
+  // 2. CALCULATE REAL METRICS
+  const totalTests = 20
+  const planLimit = ACCESS_LEVELS[currentUser.subscription as keyof typeof ACCESS_LEVELS] || 1
+  
+  // A. Progress Bar (Based on UNLOCKS / SUBSCRIPTION)
+  const unlockedCount = new Set([...currentUser.unlocks]).size
+  const unlockProgress = Math.min(100, Math.round((unlockedCount / totalTests) * 100))
+
+  // B. Academic Performance (Based on SCORES)
+  // Get unique tests taken
+  const uniqueTestsTaken = new Set(dbUser.testResults.map(r => r.testId)).size
+  
+  // Calculate Average Score (Only counting the BEST score for each test if they retook it)
+  let totalScoreSum = 0
+  if (uniqueTestsTaken > 0) {
+      // Group scores by test ID
+      const bestScores = new Map<number, number>()
+      dbUser.testResults.forEach(r => {
+          const currentBest = bestScores.get(r.testId) || 0
+          if (r.score > currentBest) bestScores.set(r.testId, r.score)
+      })
+      
+      // Sum values
+      bestScores.forEach(score => totalScoreSum += score)
+  }
+  
+  // Average out of 20
+  const averageScore = uniqueTestsTaken > 0 ? Math.round(totalScoreSum / uniqueTestsTaken) : 0
+  // Convert to Percentage for display color (e.g., 12/20 = 60%)
+  const averagePercent = Math.round((averageScore / 20) * 100)
+
+  // 3. LOCKING LOGIC
+  const tests = Array.from({ length: 20 }, (_, i) => i + 1)
+  const isLocked = (testNum: number) => {
+    if (currentUser.unlocks.includes(testNum)) return false 
+    if (testNum <= planLimit) return false
+    return true 
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 font-sans flex flex-col">
+      
+      {/* --- HERO SECTION --- */}
+      <header className={`${PRIMARY_BG} text-white w-full relative overflow-hidden pb-12`}>
+        <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
+
+        {/* Top Navbar */}
+        <div className="max-w-5xl mx-auto flex justify-between items-center px-6 py-6 relative z-10 border-b border-white/10 mb-8">
+          <div className="flex items-center gap-3">
+             <Image src="/logos/Logo 1.png" alt="Kora1 Logo" width={32} height={32} className="object-contain bg-white/10 rounded-md p-0.5" />
+             <span className="font-bold text-xl tracking-wide">Kora1</span>
+          </div>
+          <div className="flex items-center gap-6 text-sm font-medium">
+             <div className="hidden md:flex items-center gap-2"><User size={18} /><span>{currentUser.phone}</span></div>
+             <form action={logoutUser} className="flex items-center">
+               <button type="submit" className="flex items-center gap-2 hover:text-red-200 transition-colors"><LogOut size={18} /><span>Gusohoka</span></button>
+             </form>
+          </div>
+        </div>
+
+        {/* Hero Content */}
+        <div className="max-w-5xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center relative z-10">
+          <div className="text-center md:text-left space-y-6">
+            <h1 className="text-2xl md:text-3xl font-bold leading-relaxed tracking-wide">
+               Ni karibu ! Murakoze kwinjira muri ino gahunda !<br/>
+               <span className="opacity-90 text-lg md:text-xl font-normal block mt-4">
+                 Tangira ukore amasuzuma ateguye nk’ikizamini ubundi utsinde ku nshuro ya mbere.
+               </span>
+            </h1>
+            <div className="pt-4">
+              <Link href="/dashboard?view=tests" className="bg-[#2E2580] hover:bg-[#231b66] text-white font-bold py-4 px-12 rounded-lg shadow-lg transition-all inline-block hover:scale-105">
+                Tangira
+              </Link>
+            </div>
+          </div>
+
+          {/* REAL DATA PERFORMANCE CARD */}
+          <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+                <h3 className="font-bold text-lg flex items-center gap-2"><Trophy className="text-yellow-400" /> Umusaruro Wawe</h3>
+                <span className="text-xs font-bold bg-white/20 px-2 py-1 rounded-full uppercase">{currentUser.subscription} PLAN</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 mb-6">
+                {/* Tests Taken Count */}
+                <div className="bg-[#2E2580]/50 p-4 rounded-xl text-center">
+                    <p className="text-xs text-gray-300 uppercase font-bold mb-1">Amasuzuma</p>
+                    <p className="text-2xl font-black">{uniqueTestsTaken} <span className="text-sm text-gray-400">/ 20</span></p>
+                </div>
+                {/* Average Score */}
+                <div className="bg-[#2E2580]/50 p-4 rounded-xl text-center">
+                    <p className="text-xs text-gray-300 uppercase font-bold mb-1">Amanota (Muri rusange)</p>
+                    <p className={`text-2xl font-black ${averagePercent >= 60 ? 'text-green-400' : 'text-yellow-400'}`}>
+                        {averageScore}<span className="text-sm text-white/60">/20</span>
+                    </p>
+                </div>
+            </div>
+
+            {/* Unlock Progress Bar */}
+            <div>
+                <div className="flex justify-between text-xs font-bold mb-2">
+                    <span>Aho ugeze (Unlocks)</span>
+                    <span>{unlockProgress}%</span>
+                </div>
+                <div className="w-full bg-black/20 h-3 rounded-full overflow-hidden">
+                    <div className="bg-green-400 h-full rounded-full transition-all duration-1000" style={{ width: `${unlockProgress}%` }}></div>
+                </div>
+            </div>
+          </div>
+
+        </div>
+      </header>
+
+      {/* --- TABS & CONTENT --- */}
+      <div className="max-w-5xl mx-auto px-6 w-full -mt-8 z-20 relative">
+        <div className="flex w-full md:w-auto shadow-lg rounded-t-xl overflow-hidden bg-white border-b border-gray-100">
+          <Link href="/dashboard?view=tests" className={`flex-1 md:flex-none md:w-48 py-4 font-bold text-lg tracking-wide flex items-center justify-center gap-2 transition-colors border-b-4 ${currentView === 'tests' ? 'bg-white text-[#4B3FBE] border-[#4B3FBE]' : 'bg-gray-50 text-gray-500 border-transparent hover:bg-gray-100'}`}>
+            <LayoutGrid size={20} /> Amasuzuma
+          </Link>
+          <Link href="/dashboard?view=plans" className={`flex-1 md:flex-none md:w-48 py-4 font-bold text-lg tracking-wide flex items-center justify-center gap-2 transition-colors border-b-4 ${currentView === 'plans' ? 'bg-white text-[#4B3FBE] border-[#4B3FBE]' : 'bg-gray-50 text-gray-500 border-transparent hover:bg-gray-100'}`}>
+            <CreditCard size={20} /> Ifatabuguzi
+          </Link>
+        </div>
+      </div>
+
+      <main className="max-w-5xl mx-auto px-6 py-8 pb-20 w-full">
+        {currentView === 'tests' && (
+          <div className="grid grid-cols-4 sm:grid-cols-4 md:grid-cols-5 gap-4 md:gap-5">
+            {tests.map((num) => {
+              const locked = isLocked(num)
+              const label = num.toString().padStart(3, '0')
+
+              // Calculate best score for this specific test
+              const specificResults = dbUser.testResults.filter(r => r.testId === num)
+              const bestScore = specificResults.length > 0 ? Math.max(...specificResults.map(r => r.score)) : null
+
+              if (locked) {
+                return (
+                  <div key={num} className="aspect-square bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col items-center justify-center relative opacity-60">
+                    <span className="font-bold text-gray-400 text-2xl tracking-tighter">{label}</span>
+                    <Lock size={20} className="text-gray-400 mt-2" />
+                  </div>
+                )
+              }
+
+              return (
+                <Link href={`/test/${num}`} key={num} className="group relative aspect-square bg-white rounded-xl shadow-sm hover:shadow-xl hover:border-[#4B3FBE]/30 border border-gray-100 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 hover:-translate-y-1">
+                  <span className={`font-bold text-3xl tracking-tighter ${ACCENT_COLOR} group-hover:scale-110 transition-transform`}>{label}</span>
+                  
+                  {/* Indicators */}
+                  {(currentUser.unlocks?.includes(num) && num !== 1) && <div className="absolute top-2 right-2 w-2 h-2 bg-[#4B3FBE] rounded-full" title="Unlocked by Purchase"></div>}
+                  {num === 1 && <div className="absolute bottom-3 px-3 py-1 bg-[#4B3FBE]/10 rounded-full"><span className="text-[10px] font-bold text-[#4B3FBE] uppercase tracking-wider block">Ubuntu</span></div>}
+                  
+                  {/* SHOW SCORE BADGE IF TAKEN */}
+                  {bestScore !== null && (
+                      <div className={`absolute bottom-2 px-2 py-0.5 rounded text-[10px] font-bold text-white ${bestScore >= 12 ? 'bg-green-500' : 'bg-red-400'}`}>
+                          {bestScore}/20
+                      </div>
+                  )}
+                </Link>
+              )
+            })}
+          </div>
+        )}
+
+        {currentView === 'plans' && <SubscriptionView />}
+      </main>
+
+      <footer className="text-center py-8 mt-auto"><p className="text-xs text-gray-400 font-medium">Copyright korarimwe 2025. All Rights Reserved</p></footer>
+    </div>
+  )
+}

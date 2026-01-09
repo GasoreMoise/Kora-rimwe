@@ -29,6 +29,8 @@ model User {
   createdAt         DateTime  @default(now())
   attempts          TestAttempt[]
   payments          Payment[]
+
+  testResults   TestResult[]
 }
 
 enum SubscriptionType {
@@ -84,4 +86,15 @@ model TestAttempt {
   passed    Boolean  
   status    String   
   createdAt DateTime @default(now())
+}
+
+model TestResult {
+  id        String   @id @default(cuid())
+  userId    String
+  testId    Int      // Which test? (1 to 20)
+  score     Int      // e.g. 18 (out of 20)
+  passed    Boolean  // true if score >= 12
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
 }

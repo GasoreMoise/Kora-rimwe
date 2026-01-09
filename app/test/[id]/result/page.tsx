@@ -64,7 +64,7 @@ export default async function ResultPage({
             </Link>
 
             <Link 
-              href="/" 
+              href="/dashboard" 
               className="block w-full py-4 rounded-2xl font-bold bg-[#4B3FBE] text-white hover:bg-[#3a309e] transition shadow-xl shadow-indigo-200 active:scale-95 flex items-center justify-center gap-2"
             >
               <Home size={20} />

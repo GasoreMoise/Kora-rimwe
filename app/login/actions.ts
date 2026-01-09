@@ -1,11 +1,10 @@
 'use server'
 
-import { PrismaClient } from '@prisma/client'
+import { prisma } from '@/lib/prisma'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import bcrypt from 'bcryptjs'
-
-const prisma = new PrismaClient()
+import { sendPindoSMS } from '@/lib/sms' // <--- IMPORT THE SMS HELPER
 
 // Helper: Generate 5-digit OTP
 function generateOTP() {
@@ -18,16 +17,18 @@ export async function checkPhone(formData: FormData) {
   const phone = formData.get('phone') as string
   const cleanPhone = phone.replace(/\s/g, '') 
   
+  // Basic Rwanda Phone Validation
   if (!/^07\d{8}$/.test(cleanPhone)) {
     return { error: "Numero ntabwo yuzuye. (Urugero: 078...)" }
   }
 
   const user = await prisma.user.findUnique({ where: { phoneNumber: cleanPhone } })
 
+  // IF USER EXISTS AND HAS A PIN -> GO TO PIN LOGIN
   if (user && user.pinHash) {
     return { status: "EXISTING_USER", phone: cleanPhone }
   } else {
-    // New user OR user exists but has no PIN set yet
+    // IF NEW USER (OR USER WITHOUT PIN) -> SEND OTP
     const otp = generateOTP()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000) // 10 mins
 
@@ -43,8 +44,21 @@ export async function checkPhone(formData: FormData) {
       }
     })
 
-    // TODO: INTEGRATE PINDO SMS HERE
-    console.log(`🔐 OTP FOR ${cleanPhone}: ${otp}`) // Look in your terminal for this!
+    // --- INTEGRATE PINDO SMS HERE ---
+    const message = `Kora1 Code: ${otp}. Do not share this code.`
+    
+    // Attempt to send real SMS
+    const sent = await sendPindoSMS(cleanPhone, message)
+
+    if (!sent) {
+        // Fallback for development if Pindo fails or credits empty
+        console.error("⚠️ SMS Failed. Falling back to console log.")
+        console.log(`🔐 FALLBACK OTP FOR ${cleanPhone}: ${otp}`)
+        // Optional: Return an error if you want to block login on SMS failure
+        // return { error: "Ikibazo muri SMS. Mwongere my kanya." }
+    } else {
+        console.log(`✅ SMS SENT TO ${cleanPhone}`)
+    }
 
     return { status: "NEW_USER", phone: cleanPhone }
   }
@@ -76,7 +90,7 @@ export async function createPinAndLogin(phone: string, pin: string) {
   })
 
   await createSession(user.id)
-  redirect('/')
+  redirect('/dashboard')
 }
 
 // STEP 4: LOGIN WITH PIN (For Existing Users)
@@ -89,7 +103,7 @@ export async function loginWithPin(phone: string, pin: string) {
   if (!match) return { error: "PIN sibyo. Ongera ugerageze." }
 
   await createSession(user.id)
-  redirect('/')
+  redirect('/dashboard')
 }
 
 // Helper to set cookie
