@@ -93,7 +93,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         {/* Top Navbar */}
         <div className="max-w-5xl mx-auto flex justify-between items-center px-6 py-6 relative z-10 border-b border-white/10 mb-8">
           <div className="flex items-center gap-3">
-             <Image src="/logos/Logo 1.png" alt="Kora1 Logo" width={32} height={32} className="object-contain bg-white/10 rounded-md p-0.5" />
+             <Image src="/logos/Logo1.png" alt="Kora1 Logo" width={32} height={32} className="object-contain bg-white/10 rounded-md p-0.5" />
              <span className="font-bold text-xl tracking-wide">Kora1</span>
           </div>
           <div className="flex items-center gap-6 text-sm font-medium">

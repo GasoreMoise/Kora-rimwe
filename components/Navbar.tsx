@@ -10,7 +10,7 @@ export default function Navbar() {
       <div className="flex items-center gap-3">
         {/* Actual Image Logo */}
         <Image 
-          src="/logos/Logo 1.png"      // <--- Make sure 'logo.png' is in your public folder
+          src="/logos/Logo1.png"      // <--- Make sure 'logo.png' is in your public folder
           alt="Kora1 Logo"
           width={60}           // Adjust width as needed
           height={60}          // Adjust height as needed
