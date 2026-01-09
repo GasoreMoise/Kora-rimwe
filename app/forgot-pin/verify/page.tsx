@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, Suspense } from 'react'
 import { verifyResetOtp } from '../actions'
 import { useSearchParams } from 'next/navigation'
 
-export default function VerifyOtpPage() {
+// 1. Rename the main logic to "VerifyOtpContent"
+function VerifyOtpContent() {
   const searchParams = useSearchParams()
   const phone = searchParams.get('phone') || ""
   const [code, setCode] = useState("")
@@ -18,8 +19,8 @@ export default function VerifyOtpPage() {
 
   return (
     <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6 text-center">
-      <h1 className="text-2xl font-bold mb-4 font-serif">Shyiramo Kode</h1>
-      <p className="text-lg mb-8">Twakoherereje kode kuri <b>{phone}</b></p>
+      <h1 className="text-2xl font-bold mb-4 font-serif text-black">Shyiramo Kode</h1>
+      <p className="text-lg mb-8 text-black">Twakoherereje kode kuri <b>{phone}</b></p>
 
       <form onSubmit={handleSubmit} className="w-full max-w-md space-y-8 flex flex-col items-center">
         <input 
@@ -38,5 +39,14 @@ export default function VerifyOtpPage() {
         </button>
       </form>
     </div>
+  )
+}
+
+// 2. Export the Page wrapped in Suspense
+export default function VerifyOtpPage() {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
+      <VerifyOtpContent />
+    </Suspense>
   )
 }

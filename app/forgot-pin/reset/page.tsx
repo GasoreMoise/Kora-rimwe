@@ -4,9 +4,10 @@ import Link from 'next/link'
 import { X } from 'lucide-react'
 import { updatePin } from '../actions'
 import { useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useState, Suspense } from 'react' // <--- 1. Import Suspense
 
-export default function ResetPinPage() {
+// 2. Rename your main logic to "ResetPinContent"
+function ResetPinContent() {
   const searchParams = useSearchParams()
   const phone = searchParams.get('phone') || ""
   const code = searchParams.get('code') || ""
@@ -22,13 +23,13 @@ export default function ResetPinPage() {
   return (
     <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6 relative">
       <Link href="/login" className="absolute top-6 right-6 p-2 hover:bg-gray-100 rounded-full">
-        <X size={28} className="text-black" />
+        <X size={32} className="text-black" />
       </Link>
 
-      <div className="max-w-md w-full text-center">
-        <h1 className="text-2xl font-bold mb-8 font-serif text-black">Hindura ijambo banga</h1>
+      <div className="max-w-md w-full text-center mt-10">
+        <h1 className="text-3xl font-bold mb-8 font-serif text-black">Hindura ijambo banga</h1>
 
-        <p className="text-lg font-medium leading-relaxed mb-10 text-black">
+        <p className="text-xl font-medium leading-relaxed mb-10 text-black">
            Hindura ijambo banga. Injizamo ijambo banga rishya riri hejuru y’inyuguti 6.
         </p>
 
@@ -37,7 +38,7 @@ export default function ResetPinPage() {
             name="pin"
             type="password"
             placeholder="Ijambo banga..."
-            className="w-full bg-[#E5E5E5] text-center text-gray-700 font-bold text-lg py-4 px-4 rounded-sm focus:outline-none focus:ring-2 focus:ring-[#4B3FBE]"
+            className="w-full bg-[#E5E5E5] placeholder-gray-500 text-center text-gray-900 font-bold text-lg py-4 px-4 rounded-sm focus:outline-none focus:ring-2 focus:ring-[#4B3FBE]"
             required
           />
           
@@ -45,11 +46,11 @@ export default function ResetPinPage() {
             name="confirm"
             type="password"
             placeholder="Emeza nanone ijambo banga..."
-            className="w-full bg-[#E5E5E5] text-center text-gray-700 font-bold text-lg py-4 px-4 rounded-sm focus:outline-none focus:ring-2 focus:ring-[#4B3FBE]"
+            className="w-full bg-[#E5E5E5] placeholder-gray-500 text-center text-gray-900 font-bold text-lg py-4 px-4 rounded-sm focus:outline-none focus:ring-2 focus:ring-[#4B3FBE]"
             required
           />
 
-          {error && <p className="text-red-500 font-bold">{error}</p>}
+          {error && <p className="text-red-600 font-bold">{error}</p>}
 
           <button 
             type="submit"
@@ -60,5 +61,14 @@ export default function ResetPinPage() {
         </form>
       </div>
     </div>
+  )
+}
+
+// 3. Export the Page wrapped in Suspense
+export default function ResetPinPage() {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
+      <ResetPinContent />
+    </Suspense>
   )
 }
