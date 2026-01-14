@@ -10,61 +10,64 @@ datasource db {
 
 // --- USER & AUTH ---
 model User {
-  id                String    @id @default(uuid())
-  phoneNumber       String    @unique
+  id           String    @id @default(uuid())
+  phoneNumber  String    @unique
   
   // Security
-  pinHash           String?   // The hashed 4-digit PIN
-  otpCode           String?   // Temporary OTP for login/reset
-  otpExpiresAt      DateTime? 
+  pinHash      String?   
+  otpCode      String?   
+  otpExpiresAt DateTime? 
 
-  // Subscription Status
-  subscription      SubscriptionType @default(FREE)
-  subExpiresAt      DateTime?        // When the daily/weekly/monthly ends
-  
-  // For "Buy One Test" (200 Frw)
-  // We track which specific test IDs they have unlocked permanently (or valid for 1 attempt, usually permanent is better UX)
-  unlockedTests     Int[]     @default([1]) // Test 1 is always free
+  // Role Management (Requirement #2)
+  role         String    @default("USER") // Can be "ADMIN" or "USER"
 
-  createdAt         DateTime  @default(now())
-  attempts          TestAttempt[]
-  payments          Payment[]
+  createdAt    DateTime  @default(now())
 
-  testResults   TestResult[]
+  // RELATIONS
+  subscription Subscription?  // One active subscription at a time
+  attempts     TestAttempt[]
+  payments     Payment[]
+  testResults  TestResult[]
 }
 
-enum SubscriptionType {
-  FREE
-  DAILY
-  WEEKLY
-  MONTHLY
+// --- NEW SUBSCRIPTION MODEL ---
+model Subscription {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  
+  // "ONE_TIME", "DAILY", "WEEKLY", "MONTHLY"
+  planType  String   
+  
+  startDate DateTime @default(now())
+  expiresAt DateTime // Calculated based on plan type (24h, 7d, 28d)
 }
 
 // --- PAYMENTS ---
 model Payment {
-  id             String   @id @default(uuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id])
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
   
-  amount         Int
-  currency       String   @default("RWF")
-  providerRef    String?  // The Paypack/MOMO Transaction ID
-  status         String   // "PENDING", "SUCCESS", "FAILED"
+  amount       Int
+  currency     String   @default("RWF")
+  providerRef  String?  
+  status       String   // "PENDING", "SUCCESS", "FAILED"
   
-  type           String   // "SINGLE_TEST", "DAILY", "WEEKLY", "MONTHLY"
-  targetTestId   Int?     // If they bought a single test, which one?
+  type         String   // "ONE_TIME", "DAILY", "WEEKLY", "MONTHLY"
+  targetTestId Int?     
 
-  createdAt      DateTime @default(now())
+  createdAt    DateTime @default(now())
 }
 
 // --- CONTENT (Unchanged) ---
 model Question {
-  id          Int      @id @default(autoincrement()) 
-  text        String
-  imageUrl    String?  
-  type        String // Simplified to String for easier handling
-  testId      Int      
-  options     Option[]
+  id       Int      @id @default(autoincrement()) 
+  text     String
+  imageUrl String?  
+  type     String 
+  testId   Int      
+  options  Option[]
 }
 
 model Option {
@@ -76,7 +79,20 @@ model Option {
   question   Question @relation(fields: [questionId], references: [id])
 }
 
-// --- PROGRESS (Unchanged) ---
+// --- RESULTS & HISTORY ---
+model TestResult {
+  id        String   @id @default(cuid())
+  userId    String
+  testId    Int      
+  score     Int      
+  passed    Boolean  
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+// Keeping this for backward compatibility if you have old data, 
+// but 'TestResult' is the new main one.
 model TestAttempt {
   id        String   @id @default(uuid())
   userId    String
@@ -86,15 +102,4 @@ model TestAttempt {
   passed    Boolean  
   status    String   
   createdAt DateTime @default(now())
-}
-
-model TestResult {
-  id        String   @id @default(cuid())
-  userId    String
-  testId    Int      // Which test? (1 to 20)
-  score     Int      // e.g. 18 (out of 20)
-  passed    Boolean  // true if score >= 12
-  createdAt DateTime @default(now())
-
-  user      User     @relation(fields: [userId], references: [id])
 }

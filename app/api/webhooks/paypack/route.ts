@@ -1,92 +1,92 @@
 import { prisma } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
 
-export const dynamic = 'force-dynamic'
-
-// Paypack sends a POST request here when a payment completes
 export async function POST(request: Request) {
   try {
     const event = await request.json()
     
-    // Log the event for debugging
-    console.log("🔔 WEBHOOK RECEIVED:", event)
-
-    // Paypack structure usually has event.data.ref and event.data.status
-    const transaction = event.data
-    
-    if (!transaction || !transaction.ref) {
-      return NextResponse.json({ message: "Invalid Data" }, { status: 400 })
+    // 1. Verify it's a transaction event
+    if (event.kind !== 'transaction:processed') {
+      return NextResponse.json({ received: true })
     }
 
-    // 1. Find the Payment record by the Provider Reference (ref)
-    const payment = await prisma.payment.findFirst({
-      where: { providerRef: transaction.ref },
+    const transaction = event.data
+    // Paypack uses 'ref' to store our internal payment ID
+    const paymentId = transaction.ref 
+
+    // 2. Find the payment record
+    const payment = await prisma.payment.findUnique({
+      where: { id: paymentId },
       include: { user: true }
     })
 
     if (!payment) {
-      console.log("⚠️ Payment record not found for ref:", transaction.ref)
-      return NextResponse.json({ message: "Payment not found" }, { status: 404 })
+      console.error(`Payment not found for ref: ${paymentId}`)
+      return NextResponse.json({ error: 'Payment not found' }, { status: 404 })
     }
 
-    // 2. If Payment is successful, Grant Access
-    if (transaction.status === "successful") {
+    // 3. Handle Successful Payment
+    if (transaction.status === 'successful') {
       
-      // A. Mark Payment as Success
+      // A. Update Payment Status
       await prisma.payment.update({
-        where: { id: payment.id },
-        data: { status: "SUCCESS" }
+        where: { id: paymentId },
+        data: { 
+            status: 'SUCCESS',
+            providerRef: transaction.id // Store Paypack's ID
+        }
       })
 
-      // B. Unlock Logic (Same as our manual check)
-      if (payment.type === "SINGLE_TEST" && payment.targetTestId) {
-        
-        // Single Test Unlock
-        const currentUnlocks = payment.user.unlockedTests || []
-        // Only add if not already unlocked
-        if (!currentUnlocks.includes(payment.targetTestId)) {
-           await prisma.user.update({
-             where: { id: payment.userId },
-             data: { unlockedTests: { push: payment.targetTestId } }
-           })
-           console.log(`✅ Unlocked Test ${payment.targetTestId} for ${payment.user.phoneNumber}`)
-        }
+      // B. Grant Access (Create/Update Subscription)
+      const now = new Date()
+      let expiry = new Date()
 
-      } else {
-        // Subscription Unlock (Daily/Weekly/Monthly)
-        const now = new Date()
-        let expiry = new Date()
-        
-        if (payment.type === "DAILY") expiry.setDate(now.getDate() + 1)
-        if (payment.type === "WEEKLY") expiry.setDate(now.getDate() + 7)
-        if (payment.type === "MONTHLY") expiry.setDate(now.getDate() + 30)
-
-        // Cast string to specific Enum
-        const subType = payment.type as "DAILY" | "WEEKLY" | "MONTHLY"
-
-        await prisma.user.update({
-          where: { id: payment.userId },
-          data: { 
-            subscription: subType,
-            subExpiresAt: expiry
-          }
-        })
-        console.log(`✅ Activated ${subType} subscription for ${payment.user.phoneNumber}`)
+      // Calculate Expiry
+      if (payment.type === "DAILY") {
+        expiry = new Date(now.getTime() + 24 * 60 * 60 * 1000) 
+      } else if (payment.type === "WEEKLY") {
+        expiry = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+      } else if (payment.type === "MONTHLY") {
+        expiry = new Date(now.getTime() + 28 * 24 * 60 * 60 * 1000)
+      } else if (payment.type === "SINGLE_TEST" || payment.type === "ONE_TIME") {
+        // Single use gets 24h validity window (consumed on use)
+        expiry = new Date(now.getTime() + 24 * 60 * 60 * 1000)
       }
 
-    } else if (transaction.status === "failed") {
-      await prisma.payment.update({
-        where: { id: payment.id },
-        data: { status: "FAILED" }
+      // Normalize Type
+      const planType = (payment.type === "SINGLE_TEST") ? "ONE_TIME" : payment.type
+
+      // Create or Update Subscription
+      await prisma.subscription.upsert({
+        where: { userId: payment.userId },
+        update: {
+          planType: planType,
+          startDate: now,
+          expiresAt: expiry
+        },
+        create: {
+          userId: payment.userId,
+          planType: planType,
+          startDate: now,
+          expiresAt: expiry
+        }
       })
-      console.log(`❌ Payment Failed for ${payment.user.phoneNumber}`)
+      
+      console.log(`✅ Payment confirmed via Webhook for user: ${payment.userId}`)
+    } 
+    
+    // 4. Handle Failed Payment
+    else if (transaction.status === 'failed') {
+      await prisma.payment.update({
+        where: { id: paymentId },
+        data: { status: 'FAILED' }
+      })
     }
 
-    // Tell Paypack we received the message
     return NextResponse.json({ received: true })
 
   } catch (error) {
-    console.error("Webhook Error:", error)
-    return NextResponse.json({ message: "Internal Server Error" }, { status: 500 })
+    console.error('Webhook Error:', error)
+    return NextResponse.json({ error: 'Webhook handler failed' }, { status: 500 })
   }
 }

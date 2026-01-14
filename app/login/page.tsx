@@ -2,7 +2,7 @@
 
 import Link from 'next/link' // <--- Import Link
 import { useState } from 'react'
-import { checkPhone, verifyOTP, createPinAndLogin, loginWithPin } from './actions'
+import { checkPhone, verifyOTP, createPinAndLogin, loginWithPin } from './auth-actions'
 import { Smartphone, Lock, ArrowRight, Loader2, KeyRound, MessageSquare } from 'lucide-react'
 
 export default function LoginPage() {

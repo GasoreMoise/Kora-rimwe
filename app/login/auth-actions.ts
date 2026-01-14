@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import bcrypt from 'bcryptjs'
-import { sendPindoSMS } from '@/lib/sms' // <--- IMPORT THE SMS HELPER
+import { sendPindoSMS } from '@/lib/sms' 
 
 // Helper: Generate 5-digit OTP
 function generateOTP() {
@@ -12,7 +12,6 @@ function generateOTP() {
 }
 
 // STEP 1: CHECK PHONE
-// Returns: "EXISTING_USER" (Ask for PIN) or "NEW_USER" (Send OTP)
 export async function checkPhone(formData: FormData) {
   const phone = formData.get('phone') as string
   const cleanPhone = phone.replace(/\s/g, '') 
@@ -40,22 +39,20 @@ export async function checkPhone(formData: FormData) {
         phoneNumber: cleanPhone, 
         otpCode: otp, 
         otpExpiresAt: expiresAt,
-        subscription: "FREE"
+        // REMOVED: subscription: "FREE" (This column is gone)
       }
     })
 
-    // --- INTEGRATE PINDO SMS HERE ---
+    // --- INTEGRATE PINDO SMS ---
     const message = `Kora1 Code: ${otp}. Do not share this code.`
     
     // Attempt to send real SMS
     const sent = await sendPindoSMS(cleanPhone, message)
 
     if (!sent) {
-        // Fallback for development if Pindo fails or credits empty
+        // Fallback for development
         console.error("⚠️ SMS Failed. Falling back to console log.")
         console.log(`🔐 FALLBACK OTP FOR ${cleanPhone}: ${otp}`)
-        // Optional: Return an error if you want to block login on SMS failure
-        // return { error: "Ikibazo muri SMS. Mwongere my kanya." }
     } else {
         console.log(`✅ SMS SENT TO ${cleanPhone}`)
     }
@@ -119,10 +116,6 @@ async function createSession(userId: string) {
 
 export async function logoutUser() {
     const cookieStore = await cookies()
-    
-    // Delete the session cookie
     cookieStore.delete('userId')
-    
-    // Send them back to Login
     redirect('/login')
-  }
+}

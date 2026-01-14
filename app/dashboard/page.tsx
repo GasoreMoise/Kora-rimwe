@@ -1,23 +1,15 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { logoutUser } from '../login/actions'
-import { Lock, User, LogOut, LayoutGrid, CreditCard, Trophy } from 'lucide-react'
-//import { PrismaClient } from '@prisma/client'
-import { prisma } from '@/lib/prisma' // <--- ✅ USE SHARED INSTANCE
+import { logoutUser } from '../login/auth-actions'
+import { User, LogOut, LayoutGrid, CreditCard, Trophy } from 'lucide-react'
+import { prisma } from '@/lib/prisma' 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { SubscriptionView } from '@/components/SubscriptionView'
+import { LockedCard } from '@/components/LockedCard' // <--- 1. IMPORT ADDED HERE
 
-//const prisma = new PrismaClient()
 const PRIMARY_BG = "bg-[#4B3FBE]" 
 const ACCENT_COLOR = "text-[#4B3FBE]"
-
-const ACCESS_LEVELS = {
-  FREE: 1,    
-  DAILY: 7,   
-  WEEKLY: 10, 
-  MONTHLY: 20 
-}
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   
@@ -32,55 +24,83 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const dbUser = await prisma.user.findUnique({
     where: { id: userId },
     include: { 
-        testResults: true // <--- Fetch the scores!
+        testResults: { select: { testId: true, score: true, passed: true } },
+        subscription: true
     }
   })
   
   if (!dbUser) redirect('/login')
 
-  const currentUser = {
-    phone: dbUser.phoneNumber,
-    subscription: dbUser.subscription, 
-    unlocks: dbUser.unlockedTests || [1]
+  // 2. DETERMINE STATUS
+  const isAdmin = dbUser.role === 'ADMIN'
+  const subscription = dbUser.subscription
+  const hasActiveSub = subscription && subscription.expiresAt > new Date()
+  
+  // Check if they have already used their "Free Attempt" on Test 1
+  const hasDoneTest1 = dbUser.testResults.some(r => r.testId === 1)
+
+  // 3. DEFINE PLAN LIMITS
+  const PLAN_LIMITS: Record<string, number> = {
+    DAILY: 6,     // 1/3 of tests
+    WEEKLY: 10,   // 1/2 of tests
+    MONTHLY: 20,  // All tests
+    ONE_TIME: 20  // Special: They see all, pick one, then it consumes
   }
 
-  // 2. CALCULATE REAL METRICS
+  // 4. CALCULATE METRICS
   const totalTests = 20
-  const planLimit = ACCESS_LEVELS[currentUser.subscription as keyof typeof ACCESS_LEVELS] || 1
   
-  // A. Progress Bar (Based on UNLOCKS / SUBSCRIPTION)
-  const unlockedCount = new Set([...currentUser.unlocks]).size
-  const unlockProgress = Math.min(100, Math.round((unlockedCount / totalTests) * 100))
+  // A. Progress Calculation
+  let accessPercent = 0
+  if (isAdmin) {
+    accessPercent = 100
+  } else if (hasActiveSub && subscription) {
+    // Calculate percentage based on their specific plan limit
+    const limit = PLAN_LIMITS[subscription.planType] || 0
+    accessPercent = Math.round((limit / 20) * 100)
+  } else if (!hasDoneTest1) {
+    accessPercent = 5 // 1/20 tests available
+  }
 
-  // B. Academic Performance (Based on SCORES)
-  // Get unique tests taken
+  // B. Academic Performance
   const uniqueTestsTaken = new Set(dbUser.testResults.map(r => r.testId)).size
   
-  // Calculate Average Score (Only counting the BEST score for each test if they retook it)
   let totalScoreSum = 0
   if (uniqueTestsTaken > 0) {
-      // Group scores by test ID
       const bestScores = new Map<number, number>()
       dbUser.testResults.forEach(r => {
           const currentBest = bestScores.get(r.testId) || 0
           if (r.score > currentBest) bestScores.set(r.testId, r.score)
       })
-      
-      // Sum values
       bestScores.forEach(score => totalScoreSum += score)
   }
   
-  // Average out of 20
   const averageScore = uniqueTestsTaken > 0 ? Math.round(totalScoreSum / uniqueTestsTaken) : 0
-  // Convert to Percentage for display color (e.g., 12/20 = 60%)
   const averagePercent = Math.round((averageScore / 20) * 100)
 
-  // 3. LOCKING LOGIC
+  // 5. LOCKING LOGIC FUNCTION
   const tests = Array.from({ length: 20 }, (_, i) => i + 1)
+  
   const isLocked = (testNum: number) => {
-    if (currentUser.unlocks.includes(testNum)) return false 
-    if (testNum <= planLimit) return false
-    return true 
+    // Rule 1: Admins see everything
+    if (isAdmin) return false
+
+    // Rule 2: Active Subscribers check their specific limit
+    if (hasActiveSub && subscription) {
+       // If it's ONE_TIME, they can choose ANY test
+       if (subscription.planType === 'ONE_TIME') return false
+       
+       // For Time-Based plans, check the specific limit
+       const limit = PLAN_LIMITS[subscription.planType] || 0
+       if (testNum <= limit) return false
+    }
+
+    // Rule 3: Free Test (Test 1)
+    // Only unlocked if they haven't done it yet
+    if (testNum === 1 && !hasDoneTest1) return false
+
+    // Default: Locked
+    return true
   }
 
   return (
@@ -97,7 +117,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
              <span className="font-bold text-xl tracking-wide">Kora1</span>
           </div>
           <div className="flex items-center gap-6 text-sm font-medium">
-             <div className="hidden md:flex items-center gap-2"><User size={18} /><span>{currentUser.phone}</span></div>
+             <div className="hidden md:flex items-center gap-2"><User size={18} /><span>{dbUser.phoneNumber}</span></div>
              <form action={logoutUser} className="flex items-center">
                <button type="submit" className="flex items-center gap-2 hover:text-red-200 transition-colors"><LogOut size={18} /><span>Gusohoka</span></button>
              </form>
@@ -124,7 +144,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 shadow-2xl">
             <div className="flex items-center justify-between mb-6">
                 <h3 className="font-bold text-lg flex items-center gap-2"><Trophy className="text-yellow-400" /> Umusaruro Wawe</h3>
-                <span className="text-xs font-bold bg-white/20 px-2 py-1 rounded-full uppercase">{currentUser.subscription} PLAN</span>
+                <span className="text-xs font-bold bg-white/20 px-2 py-1 rounded-full uppercase">
+                    {isAdmin ? "ADMIN" : (subscription?.planType || "FREE")}
+                </span>
             </div>
 
             <div className="grid grid-cols-2 gap-4 mb-6">
@@ -145,11 +167,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {/* Unlock Progress Bar */}
             <div>
                 <div className="flex justify-between text-xs font-bold mb-2">
-                    <span>Aho ugeze (Unlocks)</span>
-                    <span>{unlockProgress}%</span>
+                    <span>Aho ugeze (Access)</span>
+                    <span>{accessPercent}%</span>
                 </div>
                 <div className="w-full bg-black/20 h-3 rounded-full overflow-hidden">
-                    <div className="bg-green-400 h-full rounded-full transition-all duration-1000" style={{ width: `${unlockProgress}%` }}></div>
+                    <div className="bg-green-400 h-full rounded-full transition-all duration-1000" style={{ width: `${accessPercent}%` }}></div>
                 </div>
             </div>
           </div>
@@ -181,12 +203,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               const bestScore = specificResults.length > 0 ? Math.max(...specificResults.map(r => r.score)) : null
 
               if (locked) {
-                return (
-                  <div key={num} className="aspect-square bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col items-center justify-center relative opacity-60">
-                    <span className="font-bold text-gray-400 text-2xl tracking-tighter">{label}</span>
-                    <Lock size={20} className="text-gray-400 mt-2" />
-                  </div>
-                )
+                // --- 2. USAGE OF NEW COMPONENT ---
+                return <LockedCard key={num} label={label} />
               }
 
               return (
@@ -194,8 +212,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <span className={`font-bold text-3xl tracking-tighter ${ACCENT_COLOR} group-hover:scale-110 transition-transform`}>{label}</span>
                   
                   {/* Indicators */}
-                  {(currentUser.unlocks?.includes(num) && num !== 1) && <div className="absolute top-2 right-2 w-2 h-2 bg-[#4B3FBE] rounded-full" title="Unlocked by Purchase"></div>}
-                  {num === 1 && <div className="absolute bottom-3 px-3 py-1 bg-[#4B3FBE]/10 rounded-full"><span className="text-[10px] font-bold text-[#4B3FBE] uppercase tracking-wider block">Ubuntu</span></div>}
+                  {(hasActiveSub && num !== 1) && <div className="absolute top-2 right-2 w-2 h-2 bg-[#4B3FBE] rounded-full" title="Unlocked by Subscription"></div>}
+                  {num === 1 && !hasDoneTest1 && <div className="absolute bottom-3 px-3 py-1 bg-[#4B3FBE]/10 rounded-full"><span className="text-[10px] font-bold text-[#4B3FBE] uppercase tracking-wider block">Ubuntu</span></div>}
                   
                   {/* SHOW SCORE BADGE IF TAKEN */}
                   {bestScore !== null && (
@@ -212,7 +230,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         {currentView === 'plans' && <SubscriptionView />}
       </main>
 
-      <footer className="text-center py-8 mt-auto"><p className="text-xs text-gray-400 font-medium">Copyright korarimwe 2025. All Rights Reserved</p></footer>
+      <footer className="text-center py-8 mt-auto"><p className="text-xs text-gray-400 font-medium">Copyright korarimwe 2026. All Rights Reserved</p></footer>
     </div>
   )
 }
