@@ -16,7 +16,7 @@ export default function WelcomePage() {
 
         <div className="relative z-10 max-w-4xl mx-auto">
           <h1 className="text-xl md:text-3xl font-bold leading-tight mb-8 tracking-wide drop-shadow-sm">
-            Murakaza neza ! Tugufasha kwigira ikizamini cy’uruhushya rw’agateganyo rwa Polisi
+            Murakaza neza ! Tugufasha kwigira ikizamini cy’uruhushya rw’agateganyo rwo gutwara ibinyabiziga
           </h1>
           <Link 
             href="/login"

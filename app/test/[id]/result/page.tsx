@@ -55,13 +55,6 @@ export default async function ResultPage({
 
           {/* Buttons */}
           <div className="space-y-4">
-            <Link 
-              href={`/test/${testId}`} 
-              className="block w-full py-4 rounded-2xl font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition active:scale-95 flex items-center justify-center gap-2"
-            >
-              <RefreshCcw size={20} />
-              Subiramo
-            </Link>
 
             <Link 
               href="/dashboard" 

@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { SubscriptionView } from '@/components/SubscriptionView'
-import { LockedCard } from '@/components/LockedCard' // <--- 1. IMPORT ADDED HERE
+import { LockedCard } from '@/components/LockedCard'
 
 const PRIMARY_BG = "bg-[#4B3FBE]" 
 const ACCENT_COLOR = "text-[#4B3FBE]"
@@ -36,15 +36,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const subscription = dbUser.subscription
   const hasActiveSub = subscription && subscription.expiresAt > new Date()
   
-  // Check if they have already used their "Free Attempt" on Test 1
   const hasDoneTest1 = dbUser.testResults.some(r => r.testId === 1)
 
   // 3. DEFINE PLAN LIMITS
   const PLAN_LIMITS: Record<string, number> = {
-    DAILY: 6,     // 1/3 of tests
-    WEEKLY: 10,   // 1/2 of tests
-    MONTHLY: 20,  // All tests
-    ONE_TIME: 20  // Special: They see all, pick one, then it consumes
+    DAILY: 6,     
+    WEEKLY: 10,   
+    MONTHLY: 20,  
+    ONE_TIME: 20  
   }
 
   // 4. CALCULATE METRICS
@@ -55,11 +54,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   if (isAdmin) {
     accessPercent = 100
   } else if (hasActiveSub && subscription) {
-    // Calculate percentage based on their specific plan limit
     const limit = PLAN_LIMITS[subscription.planType] || 0
     accessPercent = Math.round((limit / 20) * 100)
   } else if (!hasDoneTest1) {
-    accessPercent = 5 // 1/20 tests available
+    accessPercent = 5 
   }
 
   // B. Academic Performance
@@ -87,16 +85,23 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
     // Rule 2: Active Subscribers check their specific limit
     if (hasActiveSub && subscription) {
-       // If it's ONE_TIME, they can choose ANY test
-       if (subscription.planType === 'ONE_TIME') return false
        
-       // For Time-Based plans, check the specific limit
+       // --- NEW LOGIC FOR ONE_TIME ---
+       if (subscription.planType === 'ONE_TIME') {
+          // If the subscription is tied to a specific test, ONLY unlock that one
+          if (subscription.targetTestId) {
+             return testNum !== subscription.targetTestId
+          }
+          // If no specific test is tied (legacy behavior), keep it unlocked
+          return false 
+       }
+       
+       // For Time-Based plans (Daily/Weekly), check the limit
        const limit = PLAN_LIMITS[subscription.planType] || 0
        if (testNum <= limit) return false
     }
 
     // Rule 3: Free Test (Test 1)
-    // Only unlocked if they haven't done it yet
     if (testNum === 1 && !hasDoneTest1) return false
 
     // Default: Locked
@@ -150,12 +155,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
 
             <div className="grid grid-cols-2 gap-4 mb-6">
-                {/* Tests Taken Count */}
                 <div className="bg-[#2E2580]/50 p-4 rounded-xl text-center">
                     <p className="text-xs text-gray-300 uppercase font-bold mb-1">Amasuzuma</p>
                     <p className="text-2xl font-black">{uniqueTestsTaken} <span className="text-sm text-gray-400">/ 20</span></p>
                 </div>
-                {/* Average Score */}
                 <div className="bg-[#2E2580]/50 p-4 rounded-xl text-center">
                     <p className="text-xs text-gray-300 uppercase font-bold mb-1">Amanota (Muri rusange)</p>
                     <p className={`text-2xl font-black ${averagePercent >= 60 ? 'text-green-400' : 'text-yellow-400'}`}>
@@ -164,7 +167,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 </div>
             </div>
 
-            {/* Unlock Progress Bar */}
             <div>
                 <div className="flex justify-between text-xs font-bold mb-2">
                     <span>Aho ugeze (Access)</span>
@@ -175,11 +177,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                 </div>
             </div>
           </div>
-
         </div>
       </header>
 
-      {/* --- TABS & CONTENT --- */}
+      {/* --- CONTENT --- */}
       <div className="max-w-5xl mx-auto px-6 w-full -mt-8 z-20 relative">
         <div className="flex w-full md:w-auto shadow-lg rounded-t-xl overflow-hidden bg-white border-b border-gray-100">
           <Link href="/dashboard?view=tests" className={`flex-1 md:flex-none md:w-48 py-4 font-bold text-lg tracking-wide flex items-center justify-center gap-2 transition-colors border-b-4 ${currentView === 'tests' ? 'bg-white text-[#4B3FBE] border-[#4B3FBE]' : 'bg-gray-50 text-gray-500 border-transparent hover:bg-gray-100'}`}>
@@ -198,12 +199,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               const locked = isLocked(num)
               const label = num.toString().padStart(3, '0')
 
-              // Calculate best score for this specific test
               const specificResults = dbUser.testResults.filter(r => r.testId === num)
               const bestScore = specificResults.length > 0 ? Math.max(...specificResults.map(r => r.score)) : null
 
               if (locked) {
-                // --- 2. USAGE OF NEW COMPONENT ---
                 return <LockedCard key={num} label={label} />
               }
 
@@ -215,7 +214,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   {(hasActiveSub && num !== 1) && <div className="absolute top-2 right-2 w-2 h-2 bg-[#4B3FBE] rounded-full" title="Unlocked by Subscription"></div>}
                   {num === 1 && !hasDoneTest1 && <div className="absolute bottom-3 px-3 py-1 bg-[#4B3FBE]/10 rounded-full"><span className="text-[10px] font-bold text-[#4B3FBE] uppercase tracking-wider block">Ubuntu</span></div>}
                   
-                  {/* SHOW SCORE BADGE IF TAKEN */}
                   {bestScore !== null && (
                       <div className={`absolute bottom-2 px-2 py-0.5 rounded text-[10px] font-bold text-white ${bestScore >= 12 ? 'bg-green-500' : 'bg-red-400'}`}>
                           {bestScore}/20

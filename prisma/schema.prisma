@@ -39,6 +39,7 @@ model Subscription {
   // "ONE_TIME", "DAILY", "WEEKLY", "MONTHLY"
   planType  String   
   
+  targetTestId Int?
   startDate DateTime @default(now())
   expiresAt DateTime // Calculated based on plan type (24h, 7d, 28d)
 }
