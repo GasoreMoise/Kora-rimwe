@@ -122,11 +122,21 @@
   {
     "original_id": 331,
     "type": "TEXT",
-    "text": "Utugarurarumuri turi ku ruhande rw’imbere rw’ikinyabiziga tugomba gusa: a)n’umuhondo",
+    "text": "Utugarurarumuri turi ku ruhande rw’imbere rw’ikinyabiziga tugomba gusa:",
     "imageUrl": null,
     "options": [
       {
-        "text": "b)n’umutuku c)n’umweru",
+        "text": "a)n’umweru",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "b)n’umuhondo",
+        "image": null,
+        "isCorrect": true
+      },
+      {
+        "text": "b)n’umutuku",
         "image": null,
         "isCorrect": true
       },
@@ -451,7 +461,12 @@
         "isCorrect": false
       },
       {
-        "text": "b)Ibinyabiziga bipakiye birenze bibiri c)Ibinyabiziga birenze bibiri",
+        "text": "b)Ibinyabiziga bipakiye birenze bibiri",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "c)Ibinyabiziga birenze bibiri",
         "image": null,
         "isCorrect": true
       },
@@ -571,9 +586,14 @@
         "isCorrect": false
       },
       {
-        "text": "c)Inzira y’iminyamitende n’abanyamaguru itegetswe d)Abanyamagare bagomba kuva ku igare bakagendesha amaguru",
+        "text": "c)Inzira y’iminyamitende n’abanyamaguru itegetswe",
         "image": null,
         "isCorrect": true
+      },
+      {
+        "text": "d)Abanyamagare bagomba kuva ku igare bakagendesha amaguru",
+        "image": null,
+        "isCorrect": false
       }
     ],
     "testId": 1,
@@ -1461,7 +1481,17 @@
         "isCorrect": true
       },
       {
-        "text": "b)icyago kidasobanuye ukundi c)imiterere y’icyago gitunguranye d)nta gisubizo cy’ukuri kirimo",
+        "text": "b)icyago kidasobanuye ukundi  ",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "c)imiterere y’icyago gitunguranye",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "d)nta gisubizo cy’ukuri kirimo",
         "image": null,
         "isCorrect": false
       }
@@ -1601,7 +1631,12 @@
         "isCorrect": true
       },
       {
-        "text": "b)Yego, kuko umurongo wera ucagaguye udashobora kuba udacagaguye. c)Yego, abanyamagare bazumva imodoka bave munzira",
+        "text": "b)Yego, kuko umurongo wera ucagaguye udashobora kuba udacagaguye.",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "c)Yego, abanyamagare bazumva imodoka bave munzira",
         "image": null,
         "isCorrect": false
       },
@@ -1776,7 +1811,12 @@
         "isCorrect": false
       },
       {
-        "text": "b)ishusho mpandeshatu,ubuso umukara c)ishusho mpandeshatu,ubuso umweru",
+        "text": "b)ishusho mpandeshatu,ubuso umukara",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "c)ishusho mpandeshatu,ubuso umweru",
         "image": null,
         "isCorrect": true
       },
@@ -1926,7 +1966,12 @@
         "isCorrect": false
       },
       {
-        "text": "c)yego, nshobora guta ibumoso cyangwa iburyo d)yego, nshobora gukata ibumoso gusa",
+        "text": "c)yego, nshobora guta ibumoso cyangwa iburyo",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "d)yego, nshobora gukata ibumoso gusa",
         "image": null,
         "isCorrect": false
       }
@@ -2046,12 +2091,7 @@
         "isCorrect": true
       },
       {
-        "text": "d)Ntagutwarira mu ruhande rw’iburyo bw’umuhanda kuko hagenewe imodoka ziremereye n’imodoka nini zitwara",
-        "image": null,
-        "isCorrect": false
-      },
-      {
-        "text": "abantu.",
+        "text": "d)Ntagutwarira mu ruhande rw’iburyo bw’umuhanda kuko hagenewe imodoka ziremereye n’imodoka nini zitwara abantu.",
         "image": null,
         "isCorrect": false
       }

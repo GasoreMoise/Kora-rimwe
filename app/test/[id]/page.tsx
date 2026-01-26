@@ -1,10 +1,29 @@
 import { prisma } from '@/lib/prisma'
 import { TestInterface } from '@/components/TestInterface'
 import { redirect } from 'next/navigation'
+import { Metadata } from 'next'
 
-// ✅ Fix: Type definition matches folder name [id]
-export default async function TestPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params // ✅ Fix: Destructure 'id' instead of 'testId'
+type Props = {
+  params: Promise<{ id: string }>
+}
+
+// 1. DYNAMIC SEO FOR THIS SPECIFIC TEST
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params
+  
+  return {
+    title: `Isuzuma rya ${id}`, // Becomes "Isuzuma rya 5 | Kora1"
+    description: `Kora isuzuma rya ${id} ry'amategeko y'umuhanda. Ibibazo 20 byatoranyijwe kugirango wimenyereze neza.`,
+    openGraph: {
+      title: `Isuzuma rya ${id} - Kora1`,
+      description: `Tangira isuzuma rya ${id} ubu witegure ikizamini.`,
+    }
+  }
+}
+
+// ✅ Main Page Component
+export default async function TestPage({ params }: Props) {
+  const { id } = await params 
   const testId = parseInt(id)
 
   if (isNaN(testId)) {
