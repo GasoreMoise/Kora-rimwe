@@ -2,8 +2,9 @@
 import Link from 'next/link'
 import Navbar from '@/components/Navbar'
 import { Phone, MessageCircle, Mail, ChevronRight } from 'lucide-react'
+import { ContactForm } from '@/components/ContactForm'
 
-export default function WelcomePage() {
+export default function WelcomePage() { 
   return (
     <main className="min-h-screen flex flex-col font-sans">
       <Navbar />
@@ -16,7 +17,7 @@ export default function WelcomePage() {
 
         <div className="relative z-10 max-w-4xl mx-auto">
           <h1 className="text-xl md:text-3xl font-bold leading-tight mb-8 tracking-wide drop-shadow-sm">
-            Murakaza neza ! Tugufasha kwigira ikizamini cy’uruhushya rw’agateganyo rwo gutwara ibinyabiziga
+            Murakaza neza ! Tugufasha kwigira ikizamini cy’uruhushya rw’agateganyo rwo gutwara ibinyabiziga <br/> (Permis Provisoire)
           </h1>
           <Link 
             href="/login"
@@ -89,6 +90,8 @@ export default function WelcomePage() {
               Ushobora kutwandikira munsi ubutumwa cyangwa ugahitamo uburyo bukunogeye.
             </p>
 
+            <ContactForm />
+            {/*
             <form className="space-y-6 max-w-md">
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <label htmlFor="name" className="w-32 font-semibold text-sm">Amazina :</label>
@@ -112,6 +115,7 @@ export default function WelcomePage() {
                 </button>
               </div>
             </form>
+            */}
           </div>
 
           {/* Right Side: Contact Details */}
@@ -145,7 +149,7 @@ export default function WelcomePage() {
               </div>
               <div>
                 <p className="font-semibold text-white/80 text-sm uppercase tracking-wider">Twandikire kuri email</p>
-                <p className="font-bold text-lg">murenzi@gmail.com</p>
+                <p className="font-bold text-lg">info.korarimwe@gmail.com</p>
               </div>
             </div>
           </div>
