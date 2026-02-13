@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { logoutUser } from '../login/auth-actions'
-import { User, LogOut, LayoutGrid, CreditCard, Trophy } from 'lucide-react'
+import { User, LogOut, LayoutGrid, CreditCard, Trophy, Shield } from 'lucide-react'
 import { prisma } from '@/lib/prisma' 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -10,6 +10,9 @@ import { LockedCard } from '@/components/LockedCard'
 
 const PRIMARY_BG = "bg-[#4B3FBE]" 
 const ACCENT_COLOR = "text-[#4B3FBE]"
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   
@@ -39,17 +42,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const hasDoneTest1 = dbUser.testResults.some(r => r.testId === 1)
 
   // 3. DEFINE PLAN LIMITS
+  // (Updated based on your recent request: Daily=10, Weekly=15)
   const PLAN_LIMITS: Record<string, number> = {
-    DAILY: 6,     
-    WEEKLY: 10,   
+    DAILY: 10,     
+    WEEKLY: 15,   
     MONTHLY: 20,  
-    ONE_TIME: 20  
+    ONE_TIME: 20  // Unlocks ALL tests so they can choose freely
   }
 
   // 4. CALCULATE METRICS
   const totalTests = 20
   
-  // A. Progress Calculation
   let accessPercent = 0
   if (isAdmin) {
     accessPercent = 100
@@ -60,7 +63,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     accessPercent = 5 
   }
 
-  // B. Academic Performance
   const uniqueTestsTaken = new Set(dbUser.testResults.map(r => r.testId)).size
   
   let totalScoreSum = 0
@@ -85,18 +87,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
     // Rule 2: Active Subscribers check their specific limit
     if (hasActiveSub && subscription) {
+       // We removed the strict "targetTestId" check here.
+       // Now, ONE_TIME simply falls through to the logic below.
+       // Since PLAN_LIMITS['ONE_TIME'] is 20, it will return false (Unlocked) for all tests.
        
-       // --- NEW LOGIC FOR ONE_TIME ---
-       if (subscription.planType === 'ONE_TIME') {
-          // If the subscription is tied to a specific test, ONLY unlock that one
-          if (subscription.targetTestId) {
-             return testNum !== subscription.targetTestId
-          }
-          // If no specific test is tied (legacy behavior), keep it unlocked
-          return false 
-       }
-       
-       // For Time-Based plans (Daily/Weekly), check the limit
        const limit = PLAN_LIMITS[subscription.planType] || 0
        if (testNum <= limit) return false
     }
@@ -121,7 +115,19 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
              <Image src="/logos/Logo1.png" alt="Kora1 Logo" width={32} height={32} className="object-contain bg-white/10 rounded-md p-0.5" />
              <span className="font-bold text-xl tracking-wide">Kora1</span>
           </div>
-          <div className="flex items-center gap-6 text-sm font-medium">
+          
+          <div className="flex items-center gap-4 md:gap-6 text-sm font-medium">
+             {/* Admin Link */}
+             {isAdmin && (
+               <Link 
+                 href="/admin" 
+                 className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition-colors border border-white/10"
+               >
+                 <Shield size={16} className="text-yellow-400" />
+                 <span className="hidden md:inline">Admin Panel</span>
+               </Link>
+             )}
+
              <div className="hidden md:flex items-center gap-2"><User size={18} /><span>{dbUser.phoneNumber}</span></div>
              <form action={logoutUser} className="flex items-center">
                <button type="submit" className="flex items-center gap-2 hover:text-red-200 transition-colors"><LogOut size={18} /><span>Gusohoka</span></button>

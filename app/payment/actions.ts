@@ -45,7 +45,15 @@ export async function approvePayment(formData: FormData) {
     data: { status: "SUCCESS" }
   })
 
-  // B. GRANT ACCESS (Create/Update Subscription)
+  // B. FETCH PAYMENT DETAILS (To get the specific test ID)
+  const paymentRecord = await prisma.payment.findUnique({
+    where: { id: paymentId }
+  })
+  
+  // If the user bought a specific test, we grab that ID.
+  const specificTestId = paymentRecord?.targetTestId || null
+
+  // C. GRANT ACCESS (Create/Update Subscription)
   const now = new Date()
   let expiry = new Date()
 
@@ -61,7 +69,7 @@ export async function approvePayment(formData: FormData) {
     expiry = new Date(now.getTime() + 24 * 60 * 60 * 1000)
   }
 
-  // Normalize "SINGLE_TEST" to "ONE_TIME" to match schema
+  // Normalize "SINGLE_TEST" to "ONE_TIME"
   const normalizedPlanType = (planType === "SINGLE_TEST") ? "ONE_TIME" : planType
 
   // Upsert the Subscription
@@ -70,19 +78,33 @@ export async function approvePayment(formData: FormData) {
     update: {
       planType: normalizedPlanType,
       startDate: now,
-      expiresAt: expiry
+      expiresAt: expiry,
+      targetTestId: specificTestId // <--- 🆕 SAVE THE SPECIFIC ID
     },
     create: {
       userId: userId,
       planType: normalizedPlanType,
       startDate: now,
-      expiresAt: expiry
+      expiresAt: expiry,
+      targetTestId: specificTestId // <--- 🆕 SAVE THE SPECIFIC ID
     }
   })
   
   // Refresh Admin Panel and Dashboard
   revalidatePath('/admin')
   revalidatePath('/dashboard')
+}
+
+// --- 3. ADMIN REJECTS PAYMENT ---
+export async function rejectPayment(formData: FormData) {
+  const paymentId = formData.get('paymentId') as string
+  
+  await prisma.payment.update({
+    where: { id: paymentId },
+    data: { status: "REJECTED" }
+  })
+  
+  revalidatePath('/admin')
 }
 
 /* ================================================================

@@ -125,7 +125,7 @@ export function SubscriptionView() {
               onClick={() => handleManualBuy(plan)}
               disabled={loadingId !== null}
               className={`w-full py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 flex items-center justify-center gap-2
-                ${plan.popular ? 'bg-[#4B3FBE] text-white hover:bg-[#3a309e]' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}
+                ${plan.popular ? 'bg-[#4B3FBE] text-white hover:bg-[#3a309e]' : 'bg-[#3a309e] text-white hover:bg-blue-950'}
               `}
             >
               {loadingId === plan.id ? <Loader2 className="animate-spin" size={16}/> : "Nishyuye (Confirm)"}
