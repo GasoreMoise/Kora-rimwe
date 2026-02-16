@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     default: "Kora1 - Wiga Amategeko y'Umuhanda",
     template: "%s | Kora1" // Child pages will be: "Isuzuma 1 | Kora1"
   },
-  description: "Witegure ikizamini cy'amategeko y'umuhanda (Permis Provisoire) ukoresheje Kora1. Kora amasuzuma 20 agezweho utsinde byoroshye.",
+  description: "Witegura ikizamini cy'amategeko y'umuhanda (Permis Provisoire) ukoresheje Kora1. Kora amasuzuma 20 agezweho utsinde byoroshye.",
   keywords: ["Permis Provisoire", "Amategeko y'umuhanda", "Rwanda Driving Test", "Provisoire", "Kora1", "Impushya zo gutwara", "Traffic Rules Rwanda"],
   authors: [{ name: "Kora1 Team" }],
   
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Kora1 - Wiga Amategeko y'Umuhanda",
     description: "Kora amasuzuma 20 agezweho utsinde ikizamini cya provisoire.",
-    url: 'https://kora-web.vercel.app',
+    url: 'https://www.kora1.rw',
     siteName: 'Kora1',
     images: [
       {

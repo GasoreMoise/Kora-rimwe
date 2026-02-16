@@ -19,19 +19,19 @@ const PLANS = [
     id: "DAILY",
     name: "Umunsi 1",
     price: 1000,
-    features: ["Amasuzuma 7 (1/3)", "Amasaha 24", "Subiramo ibyo wishe"],
+    features: ["Amasuzuma 10 (1/2)", "Amasaha 24", "Subiramo ibyo wishe"],
     icon: Zap,
     color: "bg-blue-500",
-    limitText: "Uhabwa 1/3 cy'ibizamini"
+    limitText: "Uhabwa 1/2 cy'ibizamini"
   },
   {
     id: "WEEKLY",
     name: "Icyumweru",
     price: 3000,
-    features: ["Amasuzuma 10 (1/2)", "Iminsi 7", "Wigira ku makosa"],
+    features: ["Amasuzuma 15 (3/4)", "Iminsi 7", "Wigira ku makosa"],
     icon: Calendar,
     color: "bg-purple-600",
-    limitText: "Uhabwa 1/2 cy'ibizamini",
+    limitText: "Uhabwa 3/4 cy'ibizamini",
     popular: true
   },
   {
