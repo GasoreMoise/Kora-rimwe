@@ -128,17 +128,17 @@
       {
         "text": "a)n’umweru",
         "image": null,
-        "isCorrect": false
+        "isCorrect": true
       },
       {
         "text": "b)n’umuhondo",
         "image": null,
-        "isCorrect": true
+        "isCorrect": false
       },
       {
         "text": "b)n’umutuku",
         "image": null,
-        "isCorrect": true
+        "isCorrect": false
       },
       {
         "text": "d)nta gisubizo cy’ukuri kirimo",
@@ -2162,13 +2162,23 @@
   {
     "original_id": 232,
     "type": "IMAGE_Q",
-    "text": "Umuyobozi usunika ipikipiki agomba gufatwa nka:\n\n\n\nUmunyamaguru",
+    "text": "Umuyobozi usunika ipikipiki agomba gufatwa nka:",
     "imageUrl": "q232_img0.jpg",
     "options": [
       {
-        "text": "(b)Umuyobozi w’ikinyabiziga c)Umugenzi",
+        "text": "a)Umunyamaguru",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "(b)Umuyobozi w’ikinyabiziga ",
         "image": null,
         "isCorrect": true
+      },
+      {
+        "text": "c)Umugenzi",
+        "image": null,
+        "isCorrect": false
       },
       {
         "text": "d)A na b ni ibisubizo by’ukuri",
@@ -2491,7 +2501,12 @@
         "isCorrect": true
       },
       {
-        "text": "b)kongera umuvuduko c)guhagarara",
+        "text": "b)kongera umuvuduko",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "c)guhagarara",
         "image": null,
         "isCorrect": false
       },
@@ -3133,18 +3148,30 @@
     "original_id": 212,
     "type": "IMAGE_Q",
     "text": "Icyapa gitanga uburenganzira bwo gutambuka mbere kigira iyihe shusho?",
-    "imageUrl": "q212_img1.jpg",
+    "imageUrl": null,
     "options": [
       {
-        "text": "a)                       b)",
-        "image": null,
+        "text": "a)",
+        "image": "q212_img0.png",
         "isCorrect": false
       },
       {
-        "text": "c) (d)",
-        "image": "q212_img3.png",
+        "text": "b)",
+        "image": "q212_img1.jpg",
         "isCorrect": true
+      },
+      
+      {
+        "text": "c)",
+        "image": "q212_img2.jpg",
+        "isCorrect": false
+      },
+      {
+        "text": "d)",
+        "image": "q212_img3.png",
+        "isCorrect": false
       }
+      
     ],
     "testId": 6,
     "db_id": 106
@@ -3756,7 +3783,12 @@
     "imageUrl": null,
     "options": [
       {
-        "text": "a)Km25 b)Km70",
+        "text": "a)Km25",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "b)Km70",
         "image": null,
         "isCorrect": false
       },
@@ -4288,27 +4320,27 @@
     "original_id": 198,
     "type": "IMAGE_Q",
     "text": "Ibyapa bitegeka bikozwe muyihe shusho?",
-    "imageUrl": "q198_img1.png",
+    "imageUrl": null,
     "options": [
       {
         "text": "a)",
-        "image": null,
+        "image": "q198_img0.png",
         "isCorrect": false
       },
       {
         "text": "b)",
-        "image": null,
+        "image": "q198_img1.jpg",
         "isCorrect": false
       },
       {
-        "text": "",
+        "text": "c)",
+        "image": "q198_img2.png",
+        "isCorrect": true
+      },
+      {
+        "text": "d)",
         "image": "q198_img3.png",
         "isCorrect": false
-      },
-      {
-        "text": "c)\td)",
-        "image": null,
-        "isCorrect": true
       }
     ],
     "testId": 8,
@@ -4378,12 +4410,17 @@
     "original_id": 229,
     "type": "IMAGE_Q",
     "text": "Umuyobozi w’ikinyabizaga cy’ikoreye ibintu bishobora gufata inkongi, n’ikihe cyapa cyerekana ko ibyo atwaye biturika by’afata inkongi ?",
-    "imageUrl": "q229_img0.jpg",
+    "imageUrl": null,
     "options": [
+      {
+        "text": "a)",
+        "image": "q229_img0.jpg",
+        "isCorrect": true
+      },
       {
         "text": "b)",
         "image": "q229_img1.jpg",
-        "isCorrect": true
+        "isCorrect": false
       },
       {
         "text": "c)",
@@ -4951,9 +4988,14 @@
         "isCorrect": false
       },
       {
-        "text": "b)ifungana ry’umuhanda w’akayira gasatira umuhanda ibumoso c)akayira gato",
+        "text": "b)ifungana ry’umuhanda w’akayira gasatira umuhanda ibumoso",
         "image": null,
         "isCorrect": true
+      },
+      {
+        "text": "c)akayira gato",
+        "image": null,
+        "isCorrect": false
       },
       {
         "text": "d)nta gisubizo cy’ukuri",
@@ -5006,7 +5048,17 @@
         "isCorrect": true
       },
       {
-        "text": "b)Ikinyabiziga cya kabiri kiri mu buryo bwiza bwo gukata ikoni ry’iburyo c)Ikinyabiziga cya gatatu kiri mu buryo bwiza bwo gukata ikoni ry’iburyo d)Ikinyabiziga cya kane kiri mu buryo bwiza bwo gukata ikoni ry’iburyo",
+        "text": "b)Ikinyabiziga cya kabiri kiri mu buryo bwiza bwo gukata ikoni ry’iburyo",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "c)Ikinyabiziga cya gatatu kiri mu buryo bwiza bwo gukata ikoni ry’iburyo",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "d)Ikinyabiziga cya kane kiri mu buryo bwiza bwo gukata ikoni ry’iburyo",
         "image": null,
         "isCorrect": false
       }
@@ -5257,9 +5309,14 @@
   {
     "original_id": 177,
     "type": "TEXT",
-    "text": "Niki muribi wakwirinda mugihe ushaka kunyuranaho?\nNyuma y’ikona ugategereza kubona uburyo bwo kunyuranaho.",
+    "text": "Niki muribi wakwirinda mugihe ushaka kunyuranaho?",
     "imageUrl": null,
     "options": [
+      {
+        "text": "(a)Nyuma y’ikona ugategereza kubona uburyo bwo kunyuranaho.",
+        "image": null,
+        "isCorrect": true
+      },
       {
         "text": "b)Mumuhanda w’icyerekezo kimwe",
         "image": null,
@@ -5806,9 +5863,14 @@
         "isCorrect": false
       },
       {
-        "text": "c)gutambuka mbere y’ibinyabiziga biturutse imbere d)nta gisubizo cy’ukuri kirimo",
+        "text": "c)gutambuka mbere y’ibinyabiziga biturutse imbere",
         "image": null,
         "isCorrect": true
+      },
+      {
+        "text": "d)nta gisubizo cy’ukuri kirimo",
+        "image": null,
+        "isCorrect": false
       }
     ],
     "testId": 10,
@@ -6606,7 +6668,12 @@
         "isCorrect": false
       },
       {
-        "text": "b)m 200 c)m150",
+        "text": "b)m 200",
+        "image": null,
+        "isCorrect": true
+      },
+      {
+        "text": "c)m150",
         "image": null,
         "isCorrect": true
       },
@@ -8881,9 +8948,19 @@
         "isCorrect": false
       },
       {
-        "text": "b)Nta kinyabiziga kigendeshwa na moteri c)ibyerekezo bibiri by’umuhanda d)Birabujijwe kunyuranaho",
+        "text": "b)Nta kinyabiziga kigendeshwa na moteri",
         "image": null,
-        "isCorrect": true
+        "isCorrect": false
+      },
+      {
+        "text": "c)ibyerekezo bibiri by’umuhanda",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "d)Birabujijwe kunyuranaho",
+        "image": null,
+        "isCorrect": false
       }
     ],
     "testId": 15,
@@ -8996,7 +9073,12 @@
         "isCorrect": false
       },
       {
-        "text": "c)Uruziga mu buso bw’ibara ry’ubururu, ishusho y’inka mu ibara ryera n’ikirango cy’umukara d)mpande eshatu mu buso bw’ibara ry’umweru n’ishusho y’inka mu ibara ry’umukara",
+        "text": "c)Uruziga mu buso bw’ibara ry’ubururu, ishusho y’inka mu ibara ryera n’ikirango cy’umukara",
+        "image": null,
+        "isCorrect": true
+      },
+      {
+        "text": "d)mpande eshatu mu buso bw’ibara ry’umweru n’ishusho y’inka mu ibara ry’umukara",
         "image": null,
         "isCorrect": true
       }
@@ -10807,9 +10889,14 @@
   {
     "original_id": 184,
     "type": "TEXT",
-    "text": "Niki wakora igihe utabona neza usubira inyuma ?\nKumanura ikirahure cy’imodoka urebe inyuma",
+    "text": "Niki wakora igihe utabona neza usubira inyuma ?",
     "imageUrl": null,
     "options": [
+      {
+        "text": "a)Kumanura ikirahure cy’imodoka urebe inyuma",
+        "image": null,
+        "isCorrect": false
+      },
       {
         "text": "b)Gufungura umuryango w’imodoka ureba inyuma",
         "image": null,
@@ -11201,7 +11288,17 @@
         "isCorrect": true
       },
       {
-        "text": "b)Ntihemerewe kuhahagarara c)Umuvuduko ntarengwa wemewe d)Nta gisubizo cy’ukuri kirimo",
+        "text": "b)Ntihemerewe kuhahagarara",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "c)Umuvuduko ntarengwa wemewe",
+        "image": null,
+        "isCorrect": false
+      },
+      {
+        "text": "d)Nta gisubizo cy’ukuri kirimo",
         "image": null,
         "isCorrect": false
       }
